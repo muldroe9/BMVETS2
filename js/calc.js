@@ -221,3 +221,80 @@ function clamp(x, lo, hi) {
 }
 
 export { num as parseGetal };
+
+// ---- Producenten: wat is mijn groen gas waard? -------------------------------------
+
+/**
+ * Waarde van groen gas onder de bijmengverplichting, gezien vanuit de producent.
+ * De producent verkoopt gas met GvO en duurzaamheidsbewijs aan een leverancier; die boekt het in
+ * en krijgt de GGE's. Wat de leverancier daarvoor wil betalen, is begrensd door de buy-out.
+ *
+ * @param {object} inv
+ * @param {number} inv.jaar            verplichtingsjaar (bepaalt de buy-out)
+ * @param {number} inv.hoeveelheid     productie per jaar
+ * @param {string} inv.eenheid         'm3' | 'MWh' | 'GWh'
+ * @param {number} inv.ketenemissie    g CO2-eq/MJ volgens het duurzaamheidsbewijs
+ * @param {number} [inv.ggePrijsTon]   verwachte marktprijs van GGE's in €/ton (default: buy-out)
+ * @param {number} [inv.grijsMWh]      prijs grijs gas in €/MWh (voor de totaalprijs)
+ * @param {number} [inv.kostenMWh]     kosten certificering, handel en administratie in €/MWh
+ * @param {number} [inv.sdeMWh]        SDE++-subsidie in €/MWh om mee te vergelijken (0 = geen)
+ */
+export function producentWaarde(inv) {
+  const jaar = Number(inv.jaar);
+  const buyout = buyoutPerTon(jaar);
+  const E = num(inv.ketenemissie);
+  const mwh = inv.eenheid === 'MWh' ? num(inv.hoeveelheid) : inv.eenheid === 'GWh' ? num(inv.hoeveelheid) * 1000 : m3NaarMWh(num(inv.hoeveelheid));
+  const prijs = inv.ggePrijsTon === '' || inv.ggePrijsTon == null ? buyout : Math.min(num(inv.ggePrijsTon), buyout);
+  const kosten = Math.max(0, num(inv.kostenMWh));
+  const grijs = num(inv.grijsMWh);
+  const sde = Math.max(0, num(inv.sdeMWh));
+
+  const gpm = ggePerMWh(E);
+  const premieMax = (buyout / 1000) * gpm; // €/MWh boven grijs gas, bij de buy-out
+  const premie = (prijs / 1000) * gpm; // €/MWh bij de verwachte GGE-prijs
+  const netto = premie - kosten;
+  const besparing = reductiePerMJ(E) / REGELS.fossieleReferentie;
+
+  // Ketenemissie waarboven SDE++ meer oplevert dan bijmengen (bij de verwachte prijs).
+  const sdeGrensE = sde > 0 && prijs > 0 ? REGELS.fossieleReferentie - ((sde + kosten) * 1000) / (3.6 * prijs) : null;
+
+  return {
+    jaar,
+    buyout,
+    prijs,
+    E,
+    mwh,
+    m3: mwhNaarM3(mwh),
+    ggePerMWh: gpm,
+    ggePerM3: ggePerM3(E),
+    ggeTotaal: Math.floor(mwh * gpm),
+    premieMax,
+    premie,
+    netto,
+    premieM3: (premie * REGELS.mjPerM3) / REGELS.mjPerMWh,
+    totaalprijsMWh: grijs + premie,
+    jaarwaardeMax: premieMax * mwh,
+    jaarwaarde: netto * mwh,
+    // Elke g CO2-eq/MJ lager levert 3,6 GGE per MWh extra op.
+    waardePerGramMWh: (3.6 * prijs) / 1000,
+    waardePerGramJaar: ((3.6 * prijs) / 1000) * mwh,
+    aandeelLandelijk: doelKg(jaar) > 0 ? Math.floor(mwh * gpm) / doelKg(jaar) : 0,
+    besparing,
+    voldoet70: besparing >= 0.7,
+    voldoet80: besparing >= 0.8,
+    sde,
+    sdeGrensE,
+    bijmengenBeter: sde > 0 ? netto > sde : null,
+    verschilMetSdeMWh: sde > 0 ? netto - sde : null,
+    verschilMetSdeJaar: sde > 0 ? (netto - sde) * mwh : null,
+  };
+}
+
+/** Waarde per jaar tot 2035 bij gelijke productie en een GGE-prijs als vast deel van de buy-out. */
+export function producentMeerjaren(inv, prijsAlsDeelVanBuyout) {
+  return JAREN.map((jaar) => {
+    const buyout = buyoutPerTon(jaar);
+    const r = producentWaarde({ ...inv, jaar, ggePrijsTon: buyout * prijsAlsDeelVanBuyout });
+    return { jaar, buyout, premie: r.premie, jaarwaarde: r.jaarwaarde, jaarwaardeMax: r.jaarwaardeMax };
+  });
+}

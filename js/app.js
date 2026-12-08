@@ -1,4 +1,5 @@
 import { REGELS, JAREN } from './regels.js';
+import { initProducent, tekenProducent } from './producent.js';
 import { berekenScenario, breakEvenPremieMWh, breakEvenPremieM3, ets2VolumeBcm, ggePerM3, meerjaren } from './calc.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -401,7 +402,7 @@ const STAPPEN = ['levering', 'ingekocht', 'aanbod', 'uitkomst'];
 function route() {
   const naam = location.hash.slice(1) || 'start';
   const stap = STAPPEN.includes(naam) ? naam : null;
-  const view = stap ? 'rekenen' : naam === 'uitleg' ? 'uitleg' : 'start';
+  const view = stap ? 'rekenen' : ['uitleg', 'producent'].includes(naam) ? naam : 'start';
   for (const el of $$('[data-view]')) el.hidden = el.dataset.view !== view;
   for (const a of $$('[data-nav]')) {
     if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');
@@ -432,6 +433,7 @@ function route() {
     if (laatste) renderSom(laatste.r);
   }
   if (view === 'start') startMeter();
+  if (view === 'producent') tekenProducent();
   window.scrollTo(0, 0);
 }
 
@@ -441,5 +443,6 @@ function startMeter() {
   requestAnimationFrame(() => requestAnimationFrame(() => renderTelwerk(tel, REGELS.jaren[2027].doelMton * 1e6)));
 }
 
+initProducent();
 addEventListener('hashchange', route);
 route();

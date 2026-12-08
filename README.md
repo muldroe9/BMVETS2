@@ -24,6 +24,10 @@ en het wetsvoorstel 36 947. Alle parameters staan in [`js/regels.js`](js/regels.
 **Break-even:** inkopen is goedkoper zolang de GGE-prijs onder de buy-out ligt, ofwel zolang
 de meerprijs van groen gas (€/MWh) onder `buy-out/1000 × 3,6 × (80 − ketenemissie)` ligt.
 
+**Producenten:** meerwaarde boven grijs gas = GGE-prijs/1000 × 3,6 × (80 − ketenemissie) − kosten, met de GGE-prijs
+begrensd door de buy-out. Elke g/MJ lager is 3,6 × GGE-prijs/1000 €/MWh waard. Bijmengen loont boven SDE++ zolang de
+ketenemissie onder `80 − (SDE + kosten) × 1000 / (3,6 × GGE-prijs)` ligt.
+
 **Aanname:** de totale ETS2-gaslevering (de noemer van het marktaandeel) is vooraf onbekend. De standaardwaarde
 (18,9 mrd m³ in 2027 tot 15,4 mrd m³ in 2031) is afgeleid uit de kabinetsschatting van de maximale meerkosten
 (1,5 ct/m³ in 2027 en 9 ct/m³ in 2031). Gebruikers kunnen hem overschrijven.
@@ -34,6 +38,7 @@ De site heeft drie delen, als views in één pagina (hash-navigatie, werkt ook z
 
 - `#start`: korte startpagina met de kern (wie, hoeveel, plafond) en een knop naar de rekentool;
 - `#levering` → `#ingekocht` → `#aanbod` → `#uitkomst`: de rekentool in stappen, met de gasmeter en de uitgewerkte som ernaast;
+- `#producent`: voor producenten: wat is mijn groen gas waard, per ketenemissie, en levert bijmengen meer op dan SDE++;
 - `#uitleg`: hoe de regels werken, de jaarcyclus, aannames, ETS2 en bronnen.
 
 ```
@@ -41,7 +46,8 @@ index.html        pagina met de drie views
 css/style.css     opmaak (licht en donker)
 js/regels.js      alle wettelijke parameters met bronnen: het enige bestand om bij te werken
 js/calc.js        rekenkern (pure functies)
-js/app.js         interface en grafieken
+js/app.js         interface en grafieken (leveranciers, navigatie)
+js/producent.js   producentenpagina
 tests/            unittests van de rekenkern
 ```
 

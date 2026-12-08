@@ -105,3 +105,37 @@ test('getallen parsen', () => {
   assert.equal(parseGetal('1.234,5'), 1234.5);
   assert.equal(parseGetal(''), 0);
 });
+
+import { producentWaarde, producentMeerjaren } from '../js/calc.js';
+
+test('producent: waarde bij buy-out en marktprijs', () => {
+  const r = producentWaarde({ jaar: 2027, hoeveelheid: 10_000, eenheid: 'MWh', ketenemissie: 10, ggePrijsTon: 380 });
+  assert.equal(r.ggeTotaal, 2_520_000);
+  dichtbij(r.premieMax, 113.4);
+  dichtbij(r.premie, 95.76); // 0,38 × 252
+  dichtbij(r.jaarwaarde, 957_600);
+  dichtbij(r.waardePerGramMWh, 1.368); // 3,6 × 0,38
+  assert.equal(r.voldoet70, true);
+});
+
+test('producent: GGE-prijs wordt begrensd door de buy-out', () => {
+  const r = producentWaarde({ jaar: 2027, hoeveelheid: 1, eenheid: 'MWh', ketenemissie: 0, ggePrijsTon: 900 });
+  assert.equal(r.prijs, 450);
+});
+
+test('producent: vergelijking met SDE++ en grens-ketenemissie', () => {
+  const r = producentWaarde({ jaar: 2027, hoeveelheid: 1000, eenheid: 'MWh', ketenemissie: 10, ggePrijsTon: 450, sdeMWh: 60, kostenMWh: 3 });
+  dichtbij(r.netto, 110.4);
+  assert.equal(r.bijmengenBeter, true);
+  dichtbij(r.verschilMetSdeMWh, 50.4);
+  // grens: 80 − (60+3)×1000/(3,6×450) = 41,11 g/MJ
+  dichtbij(r.sdeGrensE, 80 - 63000 / 1620);
+  const g = producentWaarde({ jaar: 2027, hoeveelheid: 1000, eenheid: 'MWh', ketenemissie: r.sdeGrensE, ggePrijsTon: 450, sdeMWh: 60, kostenMWh: 3 });
+  dichtbij(g.verschilMetSdeMWh, 0, 1e-9);
+});
+
+test('producent: meerjaren volgt de buy-out', () => {
+  const m = producentMeerjaren({ hoeveelheid: 1000, eenheid: 'MWh', ketenemissie: 10 }, 1);
+  assert.equal(m.length, 9);
+  dichtbij(m[8].premie, 0.527 * 252);
+});
