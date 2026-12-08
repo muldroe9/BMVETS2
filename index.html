@@ -4,162 +4,225 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Groen gas of buy-out</title>
-  <meta name="claude:search" content="Rekentool voor gasleveranciers onder de Nederlandse bijmengverplichting groen gas: bereken uw jaarverplichting in ton CO2-equivalent en tot welke prijs groen gas of groengaseenheden goedkoper zijn dan de buy-out. Vormgegeven als meterkast met gele gasleiding, een gasmeter met telrollen en een jaarafrekening, met een break-evengrafiek, meerjarenbeeld en uitleg van de regels. Ook wel GGE-calculator of buy-out-vergelijker.">
+  <meta name="claude:search" content="Rekentool voor gasleveranciers onder de Nederlandse bijmengverplichting groen gas. Een rustige startpagina met een gasmeter, een rekentool in vier stappen (levering, al ingekocht, aanbod, uitkomst) en een aparte uitleg van de regels. Toont de jaarverplichting in ton CO2-equivalent en tot welke prijs inkopen goedkoper is dan de buy-out. Ook wel GGE-calculator of buy-out-vergelijker.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="kop band">
-    <div class="kop-in">
-      <div class="kop-tekst">
-        <h1>Groen gas bijmengen of afkopen?</h1>
-        <p>Bereken hoeveel ton CO₂-equivalent u moet vergroenen onder de bijmengverplichting, en tot welke prijs inkopen goedkoper is dan de buy-out.</p>
-      </div>
-      <div class="kop-jaar">
-        <p class="kop-label" id="jaar-label">Verplichtingsjaar</p>
-        <div class="jaren" role="radiogroup" aria-labelledby="jaar-label" id="jaren"></div>
-        <p class="kop-status">Stand 8 december 2026: Tweede Kamer akkoord, Eerste Kamer stemt vandaag. Besluit en Regeling zijn nog concept. <a href="#regels">Wat dat betekent</a></p>
-      </div>
+  <nav class="nav" aria-label="Hoofdmenu">
+    <a class="merk-naam" href="#start">Groen gas of buy-out</a>
+    <div class="nav-links">
+      <a href="#start" data-nav="start">Start</a>
+      <a href="#levering" data-nav="rekenen">Rekentool</a>
+      <a href="#uitleg" data-nav="uitleg">Uitleg</a>
     </div>
-    <div class="leiding" aria-hidden="true"></div>
-  </header>
+  </nav>
 
   <main>
-    <section class="werk band" aria-label="Rekentool">
-      <form id="form" class="invoer" autocomplete="off">
-        <fieldset>
-          <legend>Uw levering</legend>
-          <div class="seg" role="radiogroup" aria-label="Hoe bepaalt u uw marktaandeel?">
-            <label><input type="radio" name="modus" value="levering" checked> Ik ken mijn levering</label>
-            <label><input type="radio" name="modus" value="aandeel"> Ik ken mijn marktaandeel</label>
-          </div>
-          <div data-modus="levering">
-            <label for="eigenLevering">Gaslevering aan ETS2-afnemers in dat jaar</label>
-            <div class="veld">
-              <input id="eigenLevering" name="eigenLevering" type="number" min="0" step="any" inputmode="decimal" value="150000000">
-              <select id="eenheid" name="eenheid" aria-label="Eenheid">
-                <option value="m3">m³</option>
-                <option value="MWh">MWh</option>
-                <option value="GWh">GWh</option>
-              </select>
-            </div>
-            <p class="hint">Uit uw ETS2-emissieverslag: woningen, utiliteit, mkb, glastuinbouw en kleine industrie. Levering aan ETS1-installaties telt niet mee.</p>
-          </div>
-          <div data-modus="aandeel" hidden>
-            <label for="marktaandeelPct">Marktaandeel in de levering aan ETS2-sectoren</label>
-            <div class="veld">
-              <input id="marktaandeelPct" name="marktaandeelPct" type="number" min="0" max="100" step="any" inputmode="decimal" value="0.8">
-              <span class="eenheid">%</span>
+    <!-- START -->
+    <div data-view="start">
+      <header class="kop band">
+        <div class="kop-in">
+          <div class="kop-tekst">
+            <h1>Groen gas bijmengen of afkopen?</h1>
+            <p>Vanaf 2027 moeten gasleveranciers groen gas bijmengen of een buy-out betalen. Reken in drie stappen uit wat dat voor u betekent.</p>
+            <div class="knoppen">
+              <a class="knop" href="#levering">Bereken uw verplichting</a>
+              <a class="knop-tekst" href="#uitleg">Hoe werkt het?</a>
             </div>
           </div>
-          <details>
-            <summary>Totale ETS2-levering aanpassen</summary>
-            <label for="totaalEts2Bcm">Totale gaslevering binnen ETS2</label>
-            <div class="veld">
-              <input id="totaalEts2Bcm" name="totaalEts2Bcm" type="number" min="0" step="any" inputmode="decimal">
-              <span class="eenheid">mrd m³</span>
+          <div class="kop-meter">
+            <div class="meter">
+              <div class="meter-plaat"><span>Landelijke verplichting <b>2027</b></span><span>ton CO₂-eq</span></div>
+              <div class="telwerk" id="telwerk-start" role="img" aria-label="Landelijke verplichting 2027: 630.000 ton CO2-equivalent"></div>
+              <p class="meter-sub">Oplopend tot 2.850.000 ton per jaar vanaf 2031</p>
             </div>
-            <p class="hint" id="ets2vol-hint"></p>
-          </details>
-        </fieldset>
-
-        <fieldset>
-          <legend>Wat u al heeft</legend>
-          <p class="sublabel">Ingekocht groen gas, met GvO en duurzaamheidsbewijs, zonder SDE++</p>
-          <div class="partij-kop" aria-hidden="true"><span>Hoeveelheid</span><span>Ketenemissie</span></div>
-          <div id="partijen" class="partijen"></div>
-          <button type="button" class="knop-licht" id="partij-toevoegen">+ Partij toevoegen</button>
-          <div class="twee">
-            <div>
-              <label for="gespaard">Gespaard vorig jaar</label>
-              <div class="veld"><input id="gespaard" name="gespaard" type="number" min="0" step="1" inputmode="numeric" value="0"><span class="eenheid">GGE</span></div>
-            </div>
-            <div>
-              <label for="gekochteGGE">Overgenomen</label>
-              <div class="veld"><input id="gekochteGGE" name="gekochteGGE" type="number" min="0" step="1" inputmode="numeric" value="0"><span class="eenheid">GGE</span></div>
-            </div>
-          </div>
-          <p class="hint">De ketenemissie staat op het duurzaamheidsbewijs (PoS), in g CO₂-eq/MJ. Bij mestvergisting is die vaak negatief. 1 GGE = 1 kg CO₂-eq.</p>
-        </fieldset>
-
-        <fieldset>
-          <legend>Aanbod om te vergelijken</legend>
-          <div class="seg" role="radiogroup" aria-label="Type aanbod">
-            <label><input type="radio" name="aanbodType" value="groengas" checked> Meerprijs groen gas</label>
-            <label><input type="radio" name="aanbodType" value="gge"> Prijs per GGE</label>
-          </div>
-          <div data-aanbod="groengas" class="twee">
-            <div>
-              <label for="aanbodPremieMWh">Meerprijs boven grijs gas</label>
-              <div class="veld"><input id="aanbodPremieMWh" name="aanbodPremieMWh" type="number" step="any" inputmode="decimal" value="85"><span class="eenheid">€/MWh</span></div>
-            </div>
-            <div>
-              <label for="aanbodKetenemissie">Ketenemissie</label>
-              <div class="veld"><input id="aanbodKetenemissie" name="aanbodKetenemissie" type="number" step="any" inputmode="decimal" value="10"><span class="eenheid">g/MJ</span></div>
-            </div>
-          </div>
-          <div data-aanbod="gge" hidden>
-            <label for="aanbodPrijsTon">Prijs van GGE’s</label>
-            <div class="veld"><input id="aanbodPrijsTon" name="aanbodPrijsTon" type="number" step="any" inputmode="decimal" value="380"><span class="eenheid">€/ton CO₂-eq</span></div>
-          </div>
-        </fieldset>
-        <div class="invoer-voet">
-          <p class="hint">Voorbeeldwaarden van een middelgrote leverancier. Uw invoer blijft alleen in deze browser.</p>
-          <button type="button" class="knop-licht" id="reset">Voorbeeld herstellen</button>
-        </div>
-      </form>
-
-      <div class="uitkomst" aria-live="polite">
-        <div class="meterkast">
-          <div class="meter">
-            <div class="meter-plaat">
-              <span>Jaarverplichting <b id="m-jaar"></b></span>
-              <span>ton CO₂-eq</span>
-            </div>
-            <div class="telwerk" id="telwerk" role="img"></div>
-            <p class="meter-sub" id="m-sub"></p>
-          </div>
-          <div class="afvoer">
-            <div class="buis" id="buis"></div>
-            <div class="buis-legenda" id="buis-legenda"></div>
           </div>
         </div>
+        <div class="leiding" aria-hidden="true"></div>
+      </header>
 
-        <div class="oordeel" id="oordeel"></div>
-
-        <div class="ladder-blok">
-          <div class="ladder" id="ladder"></div>
+      <section class="band feiten">
+        <div class="feiten-in">
+          <div class="feit">
+            <p class="feit-getal">Wie</p>
+            <p>Leveranciers die gas leveren aan woningen, mkb, glastuinbouw en kleine industrie: de afnemers onder ETS2.</p>
+          </div>
+          <div class="feit">
+            <p class="feit-getal">Hoeveel</p>
+            <p>Uw deel van het landelijke doel, naar marktaandeel. Uitgedrukt in ton CO₂-reductie, niet in kubieke meters.</p>
+          </div>
+          <div class="feit">
+            <p class="feit-getal">Plafond</p>
+            <p>Wat u niet vergroent, koopt u af voor € 450 per ton in 2027, elk jaar 2% meer. Duurder inkopen loont dus niet.</p>
+          </div>
         </div>
+        <p class="status">Stand 8 december 2026: de Tweede Kamer stemde in, de Eerste Kamer stemt vandaag. Besluit en Regeling zijn nog concept.</p>
+      </section>
+    </div>
 
-        <div class="bon">
-          <h2 class="bon-kop">Afrekening <span id="bon-jaar"></span></h2>
-          <dl class="bon-regels" id="bon"></dl>
-        </div>
+    <!-- REKENTOOL -->
+    <div data-view="rekenen" hidden>
+      <div class="stappen band" id="stappen">
+        <ol class="stappen-in">
+          <li><a href="#levering" data-stap="levering"><span class="station"></span>Uw levering</a></li>
+          <li><a href="#ingekocht" data-stap="ingekocht"><span class="station"></span>Al ingekocht</a></li>
+          <li><a href="#aanbod" data-stap="aanbod"><span class="station"></span>Aanbod</a></li>
+          <li><a href="#uitkomst" data-stap="uitkomst"><span class="station"></span>Uitkomst</a></li>
+        </ol>
       </div>
-    </section>
 
-    <section class="band grafiek-band">
-      <div class="grafiek-in">
-        <div class="grafiek-tekst">
-          <h2 id="be-kop">Hoe lager de ketenemissie, hoe meer groen gas mag kosten</h2>
-          <p id="be-tekst"></p>
-          <p class="inzicht" id="be-inzicht"></p>
+      <section class="werk band">
+        <form id="form" class="invoer" autocomplete="off">
+          <fieldset data-stap-paneel="levering">
+            <legend>Hoeveel gas levert u?</legend>
+            <p class="vraag-uitleg">Uw verplichting is uw marktaandeel maal het landelijke doel. Begin met het jaar en uw levering.</p>
+            <label id="jaar-label">Verplichtingsjaar</label>
+            <div class="jaren" role="radiogroup" aria-labelledby="jaar-label" id="jaren"></div>
+            <div class="seg" role="radiogroup" aria-label="Hoe bepaalt u uw marktaandeel?">
+              <label><input type="radio" name="modus" value="levering" checked> Ik ken mijn levering</label>
+              <label><input type="radio" name="modus" value="aandeel"> Ik ken mijn marktaandeel</label>
+            </div>
+            <div data-modus="levering">
+              <label for="eigenLevering">Gaslevering aan ETS2-afnemers in dat jaar</label>
+              <div class="veld">
+                <input id="eigenLevering" name="eigenLevering" type="number" min="0" step="any" inputmode="decimal" value="150000000">
+                <select id="eenheid" name="eenheid" aria-label="Eenheid">
+                  <option value="m3">m³</option>
+                  <option value="MWh">MWh</option>
+                  <option value="GWh">GWh</option>
+                </select>
+              </div>
+              <p class="hint">Uit uw ETS2-emissieverslag. Levering aan ETS1-installaties telt niet mee.</p>
+            </div>
+            <div data-modus="aandeel" hidden>
+              <label for="marktaandeelPct">Marktaandeel in de levering aan ETS2-sectoren</label>
+              <div class="veld">
+                <input id="marktaandeelPct" name="marktaandeelPct" type="number" min="0" max="100" step="any" inputmode="decimal" value="0.8">
+                <span class="eenheid">%</span>
+              </div>
+            </div>
+            <details>
+              <summary>Totale ETS2-levering aanpassen</summary>
+              <label for="totaalEts2Bcm">Totale gaslevering binnen ETS2</label>
+              <div class="veld">
+                <input id="totaalEts2Bcm" name="totaalEts2Bcm" type="number" min="0" step="any" inputmode="decimal">
+                <span class="eenheid">mrd m³</span>
+              </div>
+              <p class="hint" id="ets2vol-hint"></p>
+            </details>
+            <div class="stap-knoppen"><span></span><a class="knop" href="#ingekocht">Volgende: al ingekocht</a></div>
+          </fieldset>
+
+          <fieldset data-stap-paneel="ingekocht" hidden>
+            <legend>Wat heeft u al?</legend>
+            <p class="vraag-uitleg">Groen gas dat u inkoopt levert groengaseenheden (GGE’s) op. Eén GGE is 1 kg CO₂-reductie. Hoe lager de ketenemissie, hoe meer GGE’s.</p>
+            <p class="sublabel">Ingekocht groen gas, met GvO en duurzaamheidsbewijs, zonder SDE++</p>
+            <div class="partij-kop" aria-hidden="true"><span>Hoeveelheid</span><span>Ketenemissie</span></div>
+            <div id="partijen" class="partijen"></div>
+            <button type="button" class="knop-licht" id="partij-toevoegen">+ Partij toevoegen</button>
+            <div class="twee">
+              <div>
+                <label for="gespaard">Gespaard vorig jaar</label>
+                <div class="veld"><input id="gespaard" name="gespaard" type="number" min="0" step="1" inputmode="numeric" value="0"><span class="eenheid">GGE</span></div>
+              </div>
+              <div>
+                <label for="gekochteGGE">Overgenomen</label>
+                <div class="veld"><input id="gekochteGGE" name="gekochteGGE" type="number" min="0" step="1" inputmode="numeric" value="0"><span class="eenheid">GGE</span></div>
+              </div>
+            </div>
+            <p class="hint">De ketenemissie staat op het duurzaamheidsbewijs, in g CO₂-eq/MJ. Bij mestvergisting is die vaak negatief.</p>
+            <div class="stap-knoppen"><a class="knop-tekst" href="#levering">Terug</a><a class="knop" href="#aanbod">Volgende: aanbod</a></div>
+          </fieldset>
+
+          <fieldset data-stap-paneel="aanbod" hidden>
+            <legend>Welk aanbod heeft u?</legend>
+            <p class="vraag-uitleg">Vergelijk een aanbod voor groen gas of GGE’s met de buy-out. Geen aanbod? Laat de voorbeeldwaarden staan.</p>
+            <div class="seg" role="radiogroup" aria-label="Type aanbod">
+              <label><input type="radio" name="aanbodType" value="groengas" checked> Meerprijs groen gas</label>
+              <label><input type="radio" name="aanbodType" value="gge"> Prijs per GGE</label>
+            </div>
+            <div data-aanbod="groengas" class="twee">
+              <div>
+                <label for="aanbodPremieMWh">Meerprijs</label>
+                <div class="veld"><input id="aanbodPremieMWh" name="aanbodPremieMWh" type="number" step="any" inputmode="decimal" value="85"><span class="eenheid">€/MWh</span></div>
+              </div>
+              <div>
+                <label for="aanbodKetenemissie">Ketenemissie</label>
+                <div class="veld"><input id="aanbodKetenemissie" name="aanbodKetenemissie" type="number" step="any" inputmode="decimal" value="10"><span class="eenheid">g/MJ</span></div>
+              </div>
+            </div>
+            <div data-aanbod="gge" hidden>
+              <label for="aanbodPrijsTon">Prijs van GGE’s</label>
+              <div class="veld"><input id="aanbodPrijsTon" name="aanbodPrijsTon" type="number" step="any" inputmode="decimal" value="380"><span class="eenheid">€/ton CO₂-eq</span></div>
+            </div>
+            <div class="stap-knoppen"><a class="knop-tekst" href="#ingekocht">Terug</a><a class="knop" href="#uitkomst">Bekijk de uitkomst</a></div>
+          </fieldset>
+          <p class="hint voorbeeld">Ingevuld met voorbeeldwaarden van een middelgrote leverancier. Uw invoer blijft alleen in deze browser. <button type="button" class="link-knop" id="reset">Voorbeeld herstellen</button></p>
+        </form>
+
+        <div class="uitkomst" aria-live="polite">
+          <div class="meterkast">
+            <div class="meter">
+              <div class="meter-plaat"><span>Uw verplichting <b id="m-jaar"></b></span><span>ton CO₂-eq</span></div>
+              <div class="telwerk" id="telwerk" role="img"></div>
+              <p class="meter-sub" id="m-sub"></p>
+            </div>
+            <div class="afvoer" data-vanaf="ingekocht">
+              <div class="buis" id="buis"></div>
+              <div class="buis-legenda" id="buis-legenda"></div>
+            </div>
+          </div>
+          <div class="som" id="som"></div>
+          <div class="ladder-blok" data-vanaf="aanbod">
+            <p class="ladder-kop" id="ladder-kop"></p>
+            <div class="ladder" id="ladder"></div>
+          </div>
         </div>
-        <div class="fig" id="fig-be" role="img"></div>
-      </div>
-    </section>
+      </section>
 
-    <section class="band jaren-band">
-      <h2>Uw verplichting tot 2035, bij gelijk marktaandeel</h2>
-      <p class="sub">De verplichting groeit vier jaar lang mee met het landelijke doel en blijft vanaf 2031 op 2,85 Mton. De buy-out stijgt 2% per jaar.</p>
-      <div class="jaarrijen" id="jaarrijen"></div>
-    </section>
+      <!-- UITKOMST -->
+      <section class="band resultaat" data-stap-paneel="uitkomst" hidden>
+        <div class="resultaat-in">
+          <div class="uitkomst-links">
+            <div class="oordeel" id="oordeel"></div>
+            <div class="ladder" id="ladder-2"></div>
+            <div class="todo">
+              <h3>Wat u moet doen voor <span id="todo-jaar"></span></h3>
+              <ol class="todo-lijst" id="todo"></ol>
+            </div>
+          </div>
+          <div class="bon">
+            <h2 class="bon-kop">Afrekening <span id="bon-jaar"></span></h2>
+            <dl class="bon-regels" id="bon"></dl>
+          </div>
+        </div>
+      </section>
+      <section class="band grafiek-band" data-stap-paneel="uitkomst" hidden>
+        <div class="grafiek-in">
+          <div class="grafiek-tekst">
+            <h2>Hoe lager de ketenemissie, hoe meer groen gas mag kosten</h2>
+            <p id="be-tekst"></p>
+            <p class="inzicht" id="be-inzicht"></p>
+          </div>
+          <div class="fig" id="fig-be" role="img"></div>
+        </div>
+      </section>
+      <section class="band jaren-band" data-stap-paneel="uitkomst" hidden>
+        <h2>Uw verplichting tot 2035, bij gelijk marktaandeel</h2>
+        <p class="sub">De verplichting groeit tot 2031 mee met het landelijke doel en blijft daarna op 2,85 Mton. De buy-out stijgt 2% per jaar.</p>
+        <div class="jaarrijen" id="jaarrijen"></div>
+        <div class="stap-knoppen eind"><a class="knop-tekst" href="#levering">Invoer aanpassen</a><a class="knop" href="#uitleg">Lees hoe de regels werken</a></div>
+      </section>
+    </div>
 
+    <!-- UITLEG -->
+    <div data-view="uitleg" hidden>
     <section class="band regels" id="regels">
       <div class="regels-in">
-        <h2>Zo werkt de bijmengverplichting</h2>
+        <h1 class="pagina-titel">Zo werkt de bijmengverplichting</h1>
         <p class="sub">Op basis van het wetsvoorstel 36 947 en het concept-Besluit en de concept-Regeling bijmengverplichting groen gas. De Tweede Kamer stemde op 6 oktober 2026 in; de Eerste Kamer stemt op 8 december 2026. Beoogde start: 1 januari 2027.</p>
 
         <div class="kolommen">
@@ -206,7 +269,6 @@
         </ul>
       </div>
     </section>
-
     <section class="band ets2" id="ets2">
       <div class="ets2-in">
         <div>
@@ -221,19 +283,20 @@
         </ul>
       </div>
     </section>
+      <section class="band bronnen-band">
+        <div class="regels-in">
+          <h2>Bronnen</h2>
+          <ul id="bronnen" class="bronnen"></ul>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="voet band">
     <div class="voet-in">
-      <div>
-        <h2>Bronnen</h2>
-        <ul id="bronnen" class="bronnen"></ul>
-      </div>
-      <p class="klein-tekst">Hulpmiddel voor een eerste inschatting, geen juridisch of financieel advies. De NEa stelt uw werkelijke verplichting vast. Stand van de regelgeving: <span id="peildatum"></span>.</p>
+      <p class="klein-tekst">Hulpmiddel voor een eerste inschatting, geen juridisch of financieel advies. De NEa stelt uw werkelijke verplichting vast. Stand van de regelgeving: <span id="peildatum"></span>. <a href="#uitleg">Bronnen en uitleg</a></p>
     </div>
   </footer>
-
-  <div class="plakbalk" id="plakbalk" aria-hidden="true"></div>
 
   <template id="partij-tpl">
     <div class="partij">

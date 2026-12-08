@@ -30,8 +30,14 @@ de meerprijs van groen gas (€/MWh) onder `buy-out/1000 × 3,6 × (80 − keten
 
 ## Structuur
 
+De site heeft drie delen, als views in één pagina (hash-navigatie, werkt ook zonder server-routing):
+
+- `#start`: korte startpagina met de kern (wie, hoeveel, plafond) en een knop naar de rekentool;
+- `#levering` → `#ingekocht` → `#aanbod` → `#uitkomst`: de rekentool in stappen, met de gasmeter en de uitgewerkte som ernaast;
+- `#uitleg`: hoe de regels werken, de jaarcyclus, aannames, ETS2 en bronnen.
+
 ```
-index.html        pagina: rekentool, uitleg regelgeving, ETS2 (binnenkort), bronnen
+index.html        pagina met de drie views
 css/style.css     opmaak (licht en donker)
 js/regels.js      alle wettelijke parameters met bronnen: het enige bestand om bij te werken
 js/calc.js        rekenkern (pure functies)

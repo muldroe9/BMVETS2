@@ -8,9 +8,9 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 const nf = (d) => new Intl.NumberFormat('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmt = (x, d = 0) => (Number.isFinite(x) ? nf(d).format(x) : '–');
-const euro = (x, d = 0) => (Number.isFinite(x) ? `€ ${fmt(x, d)}` : '–');
+const euro = (x, d = 0) => (Number.isFinite(x) ? `€\u00a0${fmt(x, d)}` : '–');
 const ton = (kg) => `${fmt(kg / 1000, kg > 0 && kg < 10_000 ? 1 : 0)} t`;
-const euroKort = (x) => (!Number.isFinite(x) ? '–' : Math.abs(x) >= 1e6 ? `€ ${fmt(x / 1e6, 2)} mln` : euro(x));
+const euroKort = (x) => (!Number.isFinite(x) ? '–' : Math.abs(x) >= 1e6 ? `€\u00a0${fmt(x / 1e6, 2)} mln` : euro(x));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const eenheidTxt = (e) => (e === 'm3' ? 'm³' : e);
 
@@ -25,7 +25,7 @@ const form = $('#form');
 
 function initFormulier() {
   $('#jaren').innerHTML = JAREN.map(
-    (j, i) => `<label><input type="radio" name="jaar" form="form" value="${j}"${i === 0 ? ' checked' : ''}>${j}</label>`,
+    (j, i) => `<label><input type="radio" name="jaar" value="${j}"${i === 0 ? ' checked' : ''}>${j}</label>`,
   ).join('');
 
   const opgeslagen = laad();
@@ -94,20 +94,19 @@ function update() {
   renderOordeel(r);
   renderLadder(r);
   renderBon(r, E);
+  renderSom(r);
+  renderTodo(r);
   tekenBreakEven();
   renderJaren(r);
-  renderPlakbalk(r);
 }
 
 // ---- De gasmeter ------------------------------------------------------------------
 
-function renderMeter(r) {
-  const t = r.verplichting / 1000;
+function renderTelwerk(tel, t) {
   const tiendes = Math.round(t * 10);
   const geheel = String(Math.floor(tiendes / 10));
   const n = Math.max(6, geheel.length);
   const cijfers = geheel.padStart(n, '0').split('').map(Number);
-  const tel = $('#telwerk');
   if (tel.dataset.n !== String(n)) {
     const rol = (cls) => `<div class="rol ${cls}"><div class="rol-strip">${[...Array(10).keys()].map((d) => `<span>${d}</span>`).join('')}</div></div>`;
     tel.innerHTML = Array(n).fill(rol('')).join('') + '<span class="komma">,</span>' + rol('rood');
@@ -119,7 +118,12 @@ function renderMeter(r) {
     rollen[i].querySelector('.rol-strip').style.transform = `translateY(${-d * 10}%)`;
     rollen[i].classList.toggle('leeg', i < n && (eersteNietNul === -1 ? i < n - 1 : i < eersteNietNul));
   });
-  tel.setAttribute('aria-label', `Jaarverplichting ${fmt(t, 1)} ton CO2-equivalent`);
+}
+
+function renderMeter(r) {
+  const tel = $('#telwerk');
+  renderTelwerk(tel, r.verplichting / 1000);
+  tel.setAttribute('aria-label', `Jaarverplichting ${fmt(r.verplichting / 1000, 1)} ton CO2-equivalent`);
   $('#m-jaar').textContent = r.jaar;
   $('#m-sub').textContent = `${fmt(r.verplichting)} GGE · marktaandeel ${fmt(r.aandeel * 100, 3)}% van ${fmt(REGELS.jaren[r.jaar].doelMton, 2)} Mton`;
 }
@@ -186,7 +190,7 @@ function renderLadder(r) {
   const max = Math.ceil(Math.max(r.buyout * 1.5, (prijs ?? 0) * 1.1) / 100) * 100;
   const p = (v) => `${Math.min(100, Math.max(0, (v / max) * 100))}%`;
   const stappen = [0, max / 4, max / 2, (3 * max) / 4, max];
-  $('#ladder').innerHTML = `
+  const html = `
     <div class="ladder-baan"><i class="z-goed" style="width:${p(r.buyout)}"></i><i class="z-slecht" style="flex:1"></i></div>
     <div class="ladder-plafond" style="left:${p(r.buyout)}"><span>Buy-out € ${fmt(r.buyout)}</span></div>
     ${prijs != null ? `<div class="ladder-aanbod" style="left:${p(prijs)}"><span>Aanbod ${euro(prijs)}</span></div>` : ''}
@@ -196,6 +200,9 @@ function renderLadder(r) {
       return `<span${bots ? ' style="visibility:hidden"' : ''}>€ ${fmt(s)}</span>`;
     }).join('')}</div>
     <div class="ladder-zones"><span class="g">Inkopen goedkoper</span><span class="r">Afkopen goedkoper</span></div>`;
+  $('#ladder').innerHTML = html;
+  $('#ladder-2').innerHTML = html;
+  $('#ladder-kop').textContent = 'Prijs per ton CO₂-eq: uw aanbod tegenover de buy-out';
   $('#ladder').setAttribute('aria-label', `Prijs per ton CO2-eq: buy-out ${r.buyout} euro${prijs != null ? `, aanbod ${fmt(prijs)} euro` : ''}.`);
 }
 
@@ -220,6 +227,48 @@ function renderBon(r, E) {
   rijen.push(regel('Idem per m³', `${euro(breakEvenPremieM3(r.jaar, E), 3)}/m³`));
   if (r.maxKostenPerM3 != null) rijen.push(regel('Maximale kosten per geleverde m³<small>bij volledige buy-out, excl. btw</small>', `${fmt(r.maxKostenPerM3 * 100, 2)} ct`));
   $('#bon').innerHTML = rijen.join('');
+}
+
+
+// ---- Uitgewerkte som per stap en wat u moet doen -------------------------------------------------
+
+function renderSom(r) {
+  const stap = location.hash.slice(1);
+  const doelT = REGELS.jaren[r.jaar].doelMton * 1e6;
+  let regels = [];
+  if (stap === 'levering' || !stap) {
+    regels = [
+      ['Marktaandeel', r.eigenM3 != null ? `${fmt(r.eigenM3 / 1e6, 1)} mln m³ ÷ ${fmt(r.totaalBcm, 1)} mrd m³` : '', `${fmt(r.aandeel * 100, 3)}%`],
+      ['Verplichting', `${fmt(r.aandeel * 100, 3)}% × ${fmt(doelT)} t`, ton(r.verplichting)],
+      ['Buy-out als u niets doet', `${ton(r.verplichting)} × € ${r.buyout}`, euroKort(r.buyoutKostenVolledig)],
+    ];
+  } else if (stap === 'ingekocht') {
+    regels = r.partijen.map((x, i) => [`Partij ${i + 1}`, `${fmt(Number(String(x.hoeveelheid).replace(',', '.')))} ${eenheidTxt(x.eenheid)} à ${fmt(Number(x.ketenemissie), 1)} g/MJ`, ton(x.gge)]);
+    if (r.gespaard + r.gekocht) regels.push(['Gespaard en overgenomen', '', ton(r.gespaard + r.gekocht)]);
+    regels.push(r.tekort > 0 ? ['Nog te vergroenen', `${ton(r.verplichting)} − ${ton(r.beschikbaar)}`, ton(r.tekort)] : ['Overschot', `${ton(r.beschikbaar)} − ${ton(r.verplichting)}`, ton(r.overschot)]);
+  } else if (stap === 'aanbod' && r.aanbod) {
+    const a = r.aanbod;
+    if (a.premieMWh != null) regels.push(['Uw aanbod per ton', `€\u00a0${fmt(a.premieMWh, 2)}/MWh ÷ ${fmt(3.6 * (80 - a.ketenemissie))} GGE/MWh`, euro(a.prijsTon)]);
+    else regels.push(['Uw aanbod per ton', '', euro(a.prijsTon)]);
+    regels.push(['Buy-out per ton', `${r.jaar}`, euro(r.buyout)]);
+    regels.push([a.goedkoper ? 'Besparing op het tekort' : 'Meerkosten tegenover afkopen', `${ton(r.tekort)} × € ${fmt(Math.abs(r.buyout - a.prijsTon))}`, euroKort(Math.abs(a.besparing))]);
+  }
+  $('#som').innerHTML = regels.length
+    ? regels.map(([n, som, v]) => `<div class="som-rij"><span>${esc(n)}<small>${esc(som)}</small></span><b>${esc(v)}</b></div>`).join('')
+    : '';
+}
+
+function renderTodo(r) {
+  const j = r.jaar + 1;
+  $('#todo-jaar').textContent = `de verplichting over ${r.jaar}`;
+  const taken = [
+    [`Heel ${r.jaar}`, 'Groen gas inkopen met GvO en duurzaamheidsbewijs; de GvO overboeken naar de NEa-rekening bij VertiCer.'],
+    [`Vóór 1 mei ${j}`, 'ETS2-emissieverslag indienen en het groen gas inboeken in het GGE-register.'],
+    [`Vóór 1 juni ${j}`, 'De NEa meldt uw marktaandeel en uw definitieve verplichting.'],
+  ];
+  if (r.tekort > 0) taken.push([`Vóór 1 juli ${j}`, `Tekort dichten: GGE’s overnemen, of buy-out aanvragen voor ${ton(r.tekort)} en vóór 15 juli betalen (${euroKort(r.buyoutKostenTekort)}).`]);
+  taken.push([`1 augustus ${j}`, r.overschot > 0 ? `De NEa schrijft af. Tot ${ton(r.teSparen)} mag u sparen; verkoop de rest vóór die datum.` : 'De NEa schrijft uw GGE’s af. Een negatief saldo vult u binnen drie maanden aan.']);
+  $('#todo').innerHTML = taken.map(([d, t]) => `<li><b>${esc(d)}</b>${esc(t)}</li>`).join('');
 }
 
 // ---- Grafiek: break-even per ketenemissie ---------------------------------------------------
@@ -308,11 +357,6 @@ function renderJaren(r) {
     data.map((d) => `<div class="jaarrij${d.jaar === r.jaar ? ' actief' : ''}"><span class="jr">${d.jaar}</span><span class="baan"><i style="width:${(d.verplichting / max) * 100}%"></i></span><span class="n">${fmt(d.verplichting / 1000)}</span><span class="n">€ ${d.buyout}/t</span><span class="n">${euroKort(d.maxKosten)}</span></div>`).join('');
 }
 
-function renderPlakbalk(r) {
-  const ok = r.tekort === 0 ? 'Gedekt' : r.aanbod ? (r.aanbod.goedkoper ? 'Inkopen loont' : 'Afkopen goedkoper') : `Plafond € ${r.buyout}/t`;
-  $('#plakbalk').innerHTML = `<span>Verplichting <b>${ton(r.verplichting)}</b> · tekort <b>${ton(r.tekort)}</b></span><span class="ok">${ok}</span>`;
-}
-
 // ---- Statische delen -----------------------------------------------------------------------------
 
 function renderStatisch() {
@@ -350,7 +394,52 @@ update();
 const figObserver = new ResizeObserver(() => tekenBreakEven());
 figObserver.observe($('#fig-be'));
 
-const meterObserver = new IntersectionObserver(([e]) => {
-  $('#plakbalk').classList.toggle('zichtbaar', !e.isIntersecting && e.boundingClientRect.top < 0);
-});
-meterObserver.observe($('.meterkast'));
+// ---- Navigatie: startpagina, rekentool in stappen, uitleg -------------------------------------
+
+const STAPPEN = ['levering', 'ingekocht', 'aanbod', 'uitkomst'];
+
+function route() {
+  const naam = location.hash.slice(1) || 'start';
+  const stap = STAPPEN.includes(naam) ? naam : null;
+  const view = stap ? 'rekenen' : naam === 'uitleg' ? 'uitleg' : 'start';
+  for (const el of $$('[data-view]')) el.hidden = el.dataset.view !== view;
+  for (const a of $$('[data-nav]')) {
+    if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+  if (stap) {
+    const idx = STAPPEN.indexOf(stap);
+    for (const el of $$('[data-stap-paneel]')) el.hidden = el.dataset.stapPaneel !== stap;
+    for (const el of $$('[data-vanaf]')) el.hidden = idx < STAPPEN.indexOf(el.dataset.vanaf);
+    // Bij de uitkomst is de invoer klaar: dan verdwijnt het werkblad en staat het resultaat bovenaan.
+    $('.werk').hidden = stap === 'uitkomst';
+    for (const a of $$('[data-stap]')) {
+      const k = STAPPEN.indexOf(a.dataset.stap);
+      a.classList.toggle('nu', k === idx);
+      a.classList.toggle('klaar', k < idx);
+      if (k === idx) a.setAttribute('aria-current', 'step');
+      else a.removeAttribute('aria-current');
+    }
+    const lijst = $('.stappen-in');
+    let vulling = $('.vulling', lijst);
+    if (!vulling) {
+      vulling = document.createElement('span');
+      vulling.className = 'vulling';
+      lijst.prepend(vulling);
+    }
+    vulling.style.width = `${(idx / STAPPEN.length) * 100}%`;
+    tekenBreakEven();
+    if (laatste) renderSom(laatste.r);
+  }
+  if (view === 'start') startMeter();
+  window.scrollTo(0, 0);
+}
+
+function startMeter() {
+  const tel = $('#telwerk-start');
+  renderTelwerk(tel, 0);
+  requestAnimationFrame(() => requestAnimationFrame(() => renderTelwerk(tel, REGELS.jaren[2027].doelMton * 1e6)));
+}
+
+addEventListener('hashchange', route);
+route();
