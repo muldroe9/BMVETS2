@@ -16,6 +16,9 @@ export const CONFIG = {
     endpoint: '/',
   },
 
+  // Reactietermijn die het formulier belooft, bijv. 'twee werkdagen'. Leeg = geen termijn noemen.
+  reactietermijn: '',
+
   // Bewaartermijn van aanmeldingen, zoals vermeld in de privacyverklaring.
   bewaartermijnMaanden: 24,
 };

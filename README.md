@@ -34,29 +34,42 @@ ketenemissie onder `80 − (SDE + kosten) × 1000 / (3,6 × GGE-prijs)` ligt.
 
 ## Structuur
 
-De site heeft drie delen, als views in één pagina (hash-navigatie, werkt ook zonder server-routing):
+De site is één pagina met views (hash-navigatie, werkt zonder server-routing):
 
-- `#start`: korte startpagina met de kern (wie, hoeveel, plafond) en een knop naar de rekentool;
-- `#levering` → `#ingekocht` → `#aanbod` → `#uitkomst`: de rekentool in stappen, met de gasmeter en de uitgewerkte som ernaast;
-- `#producent`: voor producenten: wat is mijn groen gas waard, per ketenemissie, en levert bijmengen meer op dan SDE++;
-- `#uitleg`: hoe de regels werken, de jaarcyclus, aannames, ETS2 en bronnen;
-- `#aanbieden` en `#aanvragen`: aanmeldformulier voor producenten met groen gas en leveranciers met een tekort, vooraf ingevuld met hun laatste berekening;
-- `#privacy`: privacyverklaring, opgebouwd uit `js/config.js`.
+| Adres | Inhoud |
+|---|---|
+| `#start` | startpagina: drie routes (leveranciers, producenten, melden) en de kern van de regels |
+| `#leveranciers` | rekentool voor leveranciers: invoer links, uitkomst rechts (maximale inkoopprijs, tekort, buy-out), daaronder planning, break-evengrafiek en jarentabel |
+| `#producenten` | rekentool voor producenten: wat is mijn groen gas waard, per ketenemissie, en vergelijking met SDE++ |
+| `#aanmelden` | keuze tussen groen gas aanbieden (`#aanbieden`) en een tekort melden (`#aanvragen`), vooraf ingevuld met de laatste berekening |
+| `#regels` | regels en methodiek, met inhoudsopgave |
+| `#privacy` | privacyverklaring, opgebouwd uit `js/config.js` |
+
+Een id binnen een view werkt ook als adres: `#ingekocht`, `#aanbod`, `#uitkomst`, `#status`, `#eisen`, `#bronnen` enzovoort
+openen de juiste view en springen naar dat onderdeel. Oude adressen (`#rekenen`, `#levering`, `#producent`, `#uitleg`) blijven werken.
+
+**Deellinks.** Met *Link kopiëren* in een rekentool maakt u een adres met de invoer erin (`#leveranciers?s=…`).
+Wie die link opent, ziet dezelfde berekening; de eigen opgeslagen invoer van die bezoeker blijft ongemoeid.
+*Afdrukken / PDF* geeft een nette pagina met datum en link.
 
 ```
-index.html        pagina met de drie views
-css/style.css     opmaak (licht en donker)
-js/regels.js      alle wettelijke parameters met bronnen: het enige bestand om bij te werken
-js/calc.js        rekenkern (pure functies)
-js/app.js         interface en grafieken (leveranciers, navigatie)
-js/producent.js   producentenpagina
-js/aanmelding.js  aanmeldformulier en privacyverklaring
-js/config.js      uw bedrijfsgegevens en formulierinstellingen
-netlify.toml      instellingen voor Netlify (hosting, beveiligingsheaders)
-tests/            unittests van de rekenkern
+index.html               alle views
+css/style.css            opmaak (licht en donker, print)
+fonts/                   Barlow en Barlow Semi Condensed, zelf gehost (SIL Open Font License)
+favicon.svg, 404.html, robots.txt
+js/regels.js             alle wettelijke parameters met bronnen: het enige bestand om bij te werken
+js/calc.js               rekenkern (pure functies)
+js/ui.js                 gedeelde hulpfuncties (opmaak, deellinks, statusmeldingen, mobiele uitkomstbalk)
+js/app.js                navigatie en rekentool leveranciers
+js/producent.js          rekentool producenten
+js/aanmelding.js         aanmeldformulier en privacyverklaring
+js/config.js             uw bedrijfsgegevens en formulierinstellingen
+scripts/controleer-config.mjs   bouwcontrole: blokkeert publicatie zolang config.js niet is ingevuld
+netlify.toml             Netlify-instellingen (bouwcontrole, beveiligingsheaders)
+tests/                   unittests van de rekenkern
 ```
 
-Er is geen build-stap en geen eigen backend. De invoer van de rekentools blijft in de browser (localStorage). Alleen het aanmeldformulier verstuurt gegevens, naar Netlify Forms.
+Er is geen build-stap en geen eigen backend. De invoer van de rekentools blijft in de browser (localStorage). Alleen het aanmeldformulier verstuurt gegevens, naar Netlify Forms. De site laadt niets van andere domeinen.
 
 ## Lokaal draaien en testen
 
@@ -74,9 +87,9 @@ npm test
 
 De rekentools werken op elke statische host. Het aanmeldformulier gebruikt Netlify Forms; daarvoor moet de site op Netlify draaien.
 
-1. **Gegevens invullen.** Vul in `js/config.js` uw bedrijfsnaam, KvK-nummer, adres en e-mailadres in. Die komen in de privacyverklaring en in de foutmelding van het formulier. Zolang ze leeg zijn, toont `#privacy` een waarschuwing.
+1. **Gegevens invullen.** Vul in `js/config.js` uw bedrijfsnaam, KvK-nummer, adres en e-mailadres in, en de `reactietermijn` (bijvoorbeeld `'twee werkdagen'`). Die komen in de privacyverklaring, de voettekst, de bevestiging en de foutmelding van het formulier. Zolang ze leeg zijn, toont `#privacy` een waarschuwing **en weigert Netlify te publiceren**: `scripts/controleer-config.mjs` stopt de build. Controleer het zelf met `node scripts/controleer-config.mjs`.
 2. **Domein kopen** bij een registrar (bijvoorbeeld TransIP, Versio of Cloudflare), zoals `groengaswaarde.nl`.
-3. **Netlify-account** aanmaken en via *Add new site → Import an existing project* deze GitHub-repository koppelen. Kies de branch die u wilt publiceren. `netlify.toml` regelt de rest; er is geen build-commando.
+3. **Netlify-account** aanmaken en via *Add new site → Import an existing project* deze GitHub-repository koppelen. Kies de branch die u wilt publiceren. `netlify.toml` regelt de rest; het build-commando is alleen de controle op `config.js`.
 4. **Formulieren aanzetten:** *Site configuration → Forms → Enable form detection*, en daarna één keer opnieuw deployen. Netlify vindt dan het formulier `aanmelding`.
 5. **Meldingen:** *Forms → Form notifications → Email notification*, zodat elke aanmelding in uw mailbox komt. Het gratis plan vangt 100 inzendingen per maand op.
 6. **Domein koppelen:** *Domain management → Add a domain*, en zet bij uw registrar de DNS-records die Netlify noemt (of verhuis de nameservers naar Netlify). HTTPS gaat automatisch.
@@ -88,8 +101,8 @@ Zonder Netlify kunt u het formulier ook naar een andere dienst sturen (bijvoorbe
 
 ## Bijwerken wanneer de regelgeving definitief is
 
-Pas `js/regels.js` aan (doelen, buy-out, fossiele referentie, spaarlimiet, status en bronnen) en
-draai `npm test`. De tests controleren onder meer de buy-out-reeks en de rekenvoorbeelden.
+Pas `js/regels.js` aan (doelen, buy-out, fossiele referentie, spaarlimiet, `status`, `statusKort` en bronnen) en
+draai `npm test`. `statusKort` staat bovenaan elke pagina: werk die bij zodra de Eerste Kamer heeft gestemd. De tests controleren onder meer de buy-out-reeks en de rekenvoorbeelden.
 
 ## Roadmap: ETS2
 

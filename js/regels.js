@@ -11,6 +11,11 @@ export const REGELS = {
     'stemming in de Eerste Kamer gepland op 8 december 2026. Beoogde inwerkingtreding 1 januari 2027. ' +
     'Het Besluit en de Regeling bijmengverplichting groen gas zijn nog concepten (consultatie juli–augustus 2026).',
   peildatum: '8 december 2026',
+  // Eén zin voor de statusbalk bovenaan elke pagina. Werk deze bij na de stemming in de Eerste Kamer
+  // en bij vaststelling van het Besluit en de Regeling.
+  statusKort:
+    'Stand 8 december 2026: wetsvoorstel 36 947 ligt ter stemming in de Eerste Kamer. ' +
+    'Het Besluit en de Regeling zijn nog concept; bedragen kunnen wijzigen.',
 
   // 1 groengaseenheid (GGE) = 1 kg CO2-equivalent-ketenemissiereductie (art. 9.9.3.1 Wm).
   kgPerGGE: 1,
