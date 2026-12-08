@@ -374,3 +374,42 @@ input[type=range] { width: 100%; margin: 12px 0 0; accent-color: var(--green); h
 .p-legenda { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; margin-top: 6px; }
 .p-legenda span { display: inline-flex; align-items: center; gap: 8px; }
 .p-legenda i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+
+/* Aanmelden: aanbod en vraag */
+.akop { background: var(--pipe); color: var(--on-pipe); position: relative; padding-bottom: clamp(36px, 4.5vw, 56px); }
+.akop.groen { background: var(--green-deep); color: #fff; }
+.akop-in { max-width: 1240px; margin: 0 auto; }
+.akop h1 { font-size: clamp(34px, 4.6vw, 52px); font-weight: 800; margin: 0 0 10px; }
+.akop p { margin: 0; font-size: 18px; max-width: 46em; }
+.awerk { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 32px 48px; align-items: start; }
+.aform .seg { margin-bottom: 24px; }
+.aform input[type=text], .aform input[type=email], .aform input[type=tel], textarea { width: 100%; min-height: 44px; padding: 8px 11px; font: inherit; font-size: 16px; color: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+textarea { resize: vertical; min-height: 96px; }
+textarea:focus-visible, .aform input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.aform :user-invalid { border-color: var(--red, #c0392b); }
+.vink { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin-top: 18px; }
+.vink input { width: 20px; height: 20px; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--green); }
+.verborgen { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.fout { margin: 0 0 8px; padding: 10px 14px; border-left: 4px solid var(--red, #c0392b); background: var(--panel); font-weight: 600; }
+.asamen { display: grid; gap: 28px; position: sticky; top: 76px; }
+.averloop h3 { margin: 0 0 12px; }
+.bedankt { grid-column: 1 / -1; max-width: 40em; padding: 32px 0; }
+.bedankt h2 { font-size: clamp(28px, 3.5vw, 40px); margin: 0 0 10px; }
+.bedankt:focus { outline: none; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--green); border-radius: 10px; }
+.cta div { flex: 1 1 16em; }
+.cta b { display: block; font: 700 18px var(--display); }
+.cta span { font-size: 15px; color: var(--muted); }
+.resultaat .cta { border-left-color: var(--pipe); margin-top: 8px; }
+.privacy { max-width: 46em; }
+.privacy h3 { margin: 24px 0 6px; }
+.privacy p { margin: 0 0 10px; }
+.privacy .leeg { background: var(--pipe); color: var(--on-pipe); padding: 0 6px; border-radius: 4px; font-weight: 600; }
+.melding { padding: 12px 16px; border-left: 4px solid var(--pipe); background: var(--panel); }
+@media (max-width: 900px) {
+  .awerk { grid-template-columns: minmax(0, 1fr); }
+  .asamen { position: static; }
+}
+@media (max-width: 600px) {
+  .aform .twee { grid-template-columns: minmax(0, 1fr); }
+}

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Groen gas of buy-out</title>
-  <meta name="claude:search" content="Rekentools rond de Nederlandse bijmengverplichting groen gas. Leveranciers berekenen in vier stappen hun jaarverplichting in ton CO2-equivalent en tot welke prijs inkopen goedkoper is dan de buy-out. Producenten zien wat hun groen gas waard is per ketenemissie, vergeleken met SDE++, met een waardegrafiek en meerjarenbeeld. Vormgegeven als meterkast met gele gasleiding en gasmeter. Ook wel GGE-calculator of groengaswaarde-calculator.">
+  <meta name="claude:search" content="Rekentools rond de Nederlandse bijmengverplichting groen gas. Leveranciers berekenen in vier stappen hun jaarverplichting in ton CO2-equivalent en tot welke prijs inkopen goedkoper is dan de buy-out. Producenten zien wat hun groen gas waard is per ketenemissie, vergeleken met SDE++, met een waardegrafiek en meerjarenbeeld. Vormgegeven als meterkast met gele gasleiding en gasmeter. Producenten kunnen hun groen gas aanbieden en leveranciers hun tekort aanmelden via een formulier, met privacyverklaring. Ook wel GGE-calculator of groengaswaarde-calculator.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700;800&display=swap">
@@ -195,6 +195,10 @@
               <h3>Wat u moet doen voor <span id="todo-jaar"></span></h3>
               <ol class="todo-lijst" id="todo"></ol>
             </div>
+            <div class="cta" id="cta-vraag">
+              <div><b>Groen gas of GGE’s nodig?</b><span>Meld uw tekort aan. We zoeken producenten en leveranciers die kunnen leveren.</span></div>
+              <a class="knop" href="#aanvragen">Vraag aanbod aan</a>
+            </div>
           </div>
           <div class="bon">
             <h2 class="bon-kop">Afrekening <span id="bon-jaar"></span></h2>
@@ -286,6 +290,10 @@
             <p class="pwaarde-sub" id="p-sub"></p>
           </div>
           <dl class="pcijfers" id="p-cijfers"></dl>
+          <div class="cta">
+            <div><b>Groen gas te koop?</b><span>Meld uw volume aan. We brengen u in contact met leveranciers die GGE’s nodig hebben.</span></div>
+            <a class="knop knop-groen" href="#aanbieden">Bied uw groen gas aan</a>
+          </div>
           <div class="pfig-blok">
             <p class="ladder-kop" id="p-fig-kop"></p>
             <div class="fig pfig" id="fig-p" role="img"></div>
@@ -314,7 +322,155 @@
             <li><b>Uit Nederland of de EU</b>Buitenlands gas telt mee, via de AIB-hub of een andere erkende route. E-methaan uit hernieuwbare waterstof ook.</li>
             <li><b>Op tijd</b>De leverancier moet het gas vóór 1 mei van het volgende jaar inboeken. Lever de papieren dus ruim op tijd.</li>
           </ul>
-          <div class="stap-knoppen eind"><a class="knop-tekst" href="#uitleg">Lees hoe de regels werken</a><a class="knop" href="#levering">Bekijk de kant van de leverancier</a></div>
+          <div class="stap-knoppen eind"><a class="knop-tekst" href="#uitleg">Lees hoe de regels werken</a><a class="knop-tekst" href="#levering">Bekijk de kant van de leverancier</a><a class="knop knop-groen" href="#aanbieden">Bied uw groen gas aan</a></div>
+        </div>
+      </section>
+    </div>
+
+
+    <!-- AANMELDEN: aanbod van producenten en vraag van leveranciers -->
+    <div data-view="aanmelden" hidden>
+      <header class="akop band">
+        <div class="akop-in">
+          <h1 id="a-titel">Bied uw groen gas aan</h1>
+          <p id="a-lead">Laat weten hoeveel groen gas u heeft. We brengen u in contact met leveranciers die het nodig hebben voor hun bijmengverplichting.</p>
+        </div>
+        <div class="leiding" aria-hidden="true"></div>
+      </header>
+
+      <section class="band awerk">
+        <form name="aanmelding" id="aform" class="invoer aform" method="POST" data-netlify="true" netlify-honeypot="bot-field" autocomplete="on" novalidate>
+          <input type="hidden" name="form-name" value="aanmelding">
+          <input type="hidden" name="berekening" id="a-berekening">
+          <p class="verborgen" aria-hidden="true"><label>Niet invullen <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+
+          <div class="seg" role="radiogroup" aria-label="Wat wilt u doen?">
+            <label><input type="radio" name="type" value="aanbod" checked> Ik bied groen gas aan</label>
+            <label><input type="radio" name="type" value="vraag"> Ik zoek groen gas of GGE’s</label>
+          </div>
+
+          <fieldset data-type="aanbod">
+            <legend>Uw groen gas</legend>
+            <div class="twee">
+              <div>
+                <label for="a-volume">Volume per jaar</label>
+                <div class="veld">
+                  <input id="a-volume" name="volume" type="number" min="0" step="any" inputmode="decimal">
+                  <select id="a-eenheid" name="eenheid" aria-label="Eenheid">
+                    <option value="m3">m³</option>
+                    <option value="MWh">MWh</option>
+                    <option value="GWh">GWh</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label for="a-E">Ketenemissie</label>
+                <div class="veld"><input id="a-E" name="ketenemissie" type="number" step="any" inputmode="decimal"><span class="eenheid">g/MJ</span></div>
+              </div>
+            </div>
+            <div class="twee">
+              <div>
+                <label for="a-vanaf">Beschikbaar vanaf</label>
+                <select id="a-vanaf" name="beschikbaarVanaf"></select>
+              </div>
+              <div>
+                <label for="a-land">Land van productie</label>
+                <input id="a-land" name="land" type="text" value="Nederland" autocomplete="country-name">
+              </div>
+            </div>
+            <label for="a-sde">SDE++ of andere exploitatiesubsidie</label>
+            <select id="a-sde" name="subsidie">
+              <option value="geen">Geen subsidie</option>
+              <option value="per-maand">Ja, maar ik kies per maand</option>
+              <option value="ja">Ja, voor alle productie</option>
+            </select>
+            <label for="a-systeem">Duurzaamheidssysteem</label>
+            <input id="a-systeem" name="systeem" type="text" placeholder="bijv. ISCC EU, of nog niet gecertificeerd">
+          </fieldset>
+
+          <fieldset data-type="vraag" hidden>
+            <legend>Wat u zoekt</legend>
+            <div class="twee">
+              <div>
+                <label for="a-tekort">Hoeveelheid</label>
+                <div class="veld"><input id="a-tekort" name="tekortTon" type="number" min="0" step="any" inputmode="decimal"><span class="eenheid">t CO₂-eq</span></div>
+              </div>
+              <div>
+                <label for="a-jaar">Voor verplichtingsjaar</label>
+                <select id="a-jaar" name="verplichtingsjaar"></select>
+              </div>
+            </div>
+            <div class="twee">
+              <div>
+                <label for="a-voorkeur">Voorkeur</label>
+                <select id="a-voorkeur" name="voorkeur">
+                  <option value="beide">Groen gas of GGE’s</option>
+                  <option value="groengas">Groen gas met GvO en PoS</option>
+                  <option value="gge">GGE’s van andere leveranciers</option>
+                </select>
+              </div>
+              <div>
+                <label for="a-maxprijs">Maximale prijs</label>
+                <div class="veld"><input id="a-maxprijs" name="maxPrijsTon" type="number" min="0" step="any" inputmode="decimal"><span class="eenheid">€/t</span></div>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Uw gegevens</legend>
+            <label for="a-bedrijf">Bedrijfsnaam</label>
+            <input id="a-bedrijf" name="bedrijf" type="text" required autocomplete="organization">
+            <div class="twee">
+              <div>
+                <label for="a-naam">Uw naam</label>
+                <input id="a-naam" name="naam" type="text" required autocomplete="name">
+              </div>
+              <div>
+                <label for="a-tel">Telefoon</label>
+                <input id="a-tel" name="telefoon" type="tel" autocomplete="tel">
+              </div>
+            </div>
+            <label for="a-email">E-mailadres</label>
+            <input id="a-email" name="email" type="email" required autocomplete="email">
+            <label for="a-bericht">Toelichting</label>
+            <textarea id="a-bericht" name="bericht" rows="4" placeholder="Bijvoorbeeld looptijd, leverprofiel of vragen"></textarea>
+            <label class="vink"><input type="checkbox" name="toestemming" value="ja" required><span>Ik ga akkoord met de <a href="#privacy">privacyverklaring</a> en wil hierover benaderd worden.</span></label>
+          </fieldset>
+
+          <p class="fout" id="a-fout" role="alert" hidden></p>
+          <div class="stap-knoppen"><a class="knop-tekst" id="a-terug" href="#producent">Terug naar de berekening</a><button class="knop" type="submit" id="a-verstuur">Versturen</button></div>
+        </form>
+
+        <aside class="asamen" aria-live="polite">
+          <div class="bon">
+            <h2 class="bon-kop">Uw berekening</h2>
+            <dl class="bon-regels" id="a-samenvatting"></dl>
+          </div>
+          <div class="averloop">
+            <h3>Wat er daarna gebeurt</h3>
+            <ol class="todo-lijst">
+              <li><b>Reactie</b>We nemen contact met u op over uw aanbod of vraag.</li>
+              <li><b>Match</b>We zoeken een partij aan de andere kant die past bij volume, ketenemissie en jaar.</li>
+              <li><b>Afspraak</b>Prijs en voorwaarden spreekt u samen af. Aanmelden is vrijblijvend.</li>
+            </ol>
+          </div>
+        </aside>
+
+        <div class="bedankt" id="a-bedankt" hidden tabindex="-1">
+          <h2>Bedankt, uw aanmelding is binnen</h2>
+          <p id="a-bedankt-tekst"></p>
+          <div class="knoppen"><a class="knop" href="#start">Naar de startpagina</a></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PRIVACY -->
+    <div data-view="privacy" hidden>
+      <section class="band regels">
+        <div class="regels-in privacy">
+          <h1 class="pagina-titel">Privacyverklaring</h1>
+          <p class="melding" id="pv-melding" hidden>Let op: de bedrijfsgegevens in deze verklaring zijn nog niet ingevuld. Vul ze in <code>js/config.js</code> in voordat de site live gaat.</p>
+          <div id="pv-tekst"></div>
         </div>
       </section>
     </div>
@@ -395,7 +551,7 @@
 
   <footer class="voet band">
     <div class="voet-in">
-      <p class="klein-tekst">Hulpmiddel voor een eerste inschatting, geen juridisch of financieel advies. De NEa stelt uw werkelijke verplichting vast. Stand van de regelgeving: <span id="peildatum"></span>. <a href="#uitleg">Bronnen en uitleg</a></p>
+      <p class="klein-tekst">Hulpmiddel voor een eerste inschatting, geen juridisch of financieel advies. De NEa stelt uw werkelijke verplichting vast. Stand van de regelgeving: <span id="peildatum"></span>. <a href="#uitleg">Bronnen en uitleg</a> · <a href="#privacy">Privacy</a></p>
     </div>
   </footer>
 

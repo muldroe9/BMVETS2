@@ -39,7 +39,9 @@ De site heeft drie delen, als views in één pagina (hash-navigatie, werkt ook z
 - `#start`: korte startpagina met de kern (wie, hoeveel, plafond) en een knop naar de rekentool;
 - `#levering` → `#ingekocht` → `#aanbod` → `#uitkomst`: de rekentool in stappen, met de gasmeter en de uitgewerkte som ernaast;
 - `#producent`: voor producenten: wat is mijn groen gas waard, per ketenemissie, en levert bijmengen meer op dan SDE++;
-- `#uitleg`: hoe de regels werken, de jaarcyclus, aannames, ETS2 en bronnen.
+- `#uitleg`: hoe de regels werken, de jaarcyclus, aannames, ETS2 en bronnen;
+- `#aanbieden` en `#aanvragen`: aanmeldformulier voor producenten met groen gas en leveranciers met een tekort, vooraf ingevuld met hun laatste berekening;
+- `#privacy`: privacyverklaring, opgebouwd uit `js/config.js`.
 
 ```
 index.html        pagina met de drie views
@@ -48,10 +50,13 @@ js/regels.js      alle wettelijke parameters met bronnen: het enige bestand om b
 js/calc.js        rekenkern (pure functies)
 js/app.js         interface en grafieken (leveranciers, navigatie)
 js/producent.js   producentenpagina
+js/aanmelding.js  aanmeldformulier en privacyverklaring
+js/config.js      uw bedrijfsgegevens en formulierinstellingen
+netlify.toml      instellingen voor Netlify (hosting, beveiligingsheaders)
 tests/            unittests van de rekenkern
 ```
 
-Er is geen build-stap en geen backend. De invoer wordt alleen lokaal in de browser bewaard (localStorage).
+Er is geen build-stap en geen eigen backend. De invoer van de rekentools blijft in de browser (localStorage). Alleen het aanmeldformulier verstuurt gegevens, naar Netlify Forms.
 
 ## Lokaal draaien en testen
 
@@ -65,9 +70,21 @@ Open daarna http://localhost:8000. Een server is nodig omdat de scripts ES-modul
 npm test
 ```
 
-## Publiceren
+## Live zetten op een eigen domein
 
-Elke statische host werkt, bijvoorbeeld GitHub Pages: zet in de repository-instellingen Pages op de branch en map `/`.
+De rekentools werken op elke statische host. Het aanmeldformulier gebruikt Netlify Forms; daarvoor moet de site op Netlify draaien.
+
+1. **Gegevens invullen.** Vul in `js/config.js` uw bedrijfsnaam, KvK-nummer, adres en e-mailadres in. Die komen in de privacyverklaring en in de foutmelding van het formulier. Zolang ze leeg zijn, toont `#privacy` een waarschuwing.
+2. **Domein kopen** bij een registrar (bijvoorbeeld TransIP, Versio of Cloudflare), zoals `groengaswaarde.nl`.
+3. **Netlify-account** aanmaken en via *Add new site → Import an existing project* deze GitHub-repository koppelen. Kies de branch die u wilt publiceren. `netlify.toml` regelt de rest; er is geen build-commando.
+4. **Formulieren aanzetten:** *Site configuration → Forms → Enable form detection*, en daarna één keer opnieuw deployen. Netlify vindt dan het formulier `aanmelding`.
+5. **Meldingen:** *Forms → Form notifications → Email notification*, zodat elke aanmelding in uw mailbox komt. Het gratis plan vangt 100 inzendingen per maand op.
+6. **Domein koppelen:** *Domain management → Add a domain*, en zet bij uw registrar de DNS-records die Netlify noemt (of verhuis de nameservers naar Netlify). HTTPS gaat automatisch.
+7. **Testen:** verstuur een proefaanmelding en controleer of die onder *Forms* en in uw mailbox binnenkomt.
+
+Laat de privacyverklaring nalezen voordat u live gaat, en sluit met Netlify de verwerkersovereenkomst (Data Processing Agreement) af die zij aanbieden. Gegevens van aanmelders deelt u pas met een andere partij als zij daarmee instemmen.
+
+Zonder Netlify kunt u het formulier ook naar een andere dienst sturen (bijvoorbeeld Formspree): zet dan `CONFIG.formulier.endpoint` op het adres van die dienst.
 
 ## Bijwerken wanneer de regelgeving definitief is
 

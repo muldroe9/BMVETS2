@@ -1,5 +1,6 @@
 import { REGELS, JAREN } from './regels.js';
 import { initProducent, tekenProducent } from './producent.js';
+import { initAanmelding, openAanmelding } from './aanmelding.js';
 import { berekenScenario, breakEvenPremieMWh, breakEvenPremieM3, ets2VolumeBcm, ggePerM3, meerjaren } from './calc.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -97,6 +98,7 @@ function update() {
   renderBon(r, E);
   renderSom(r);
   renderTodo(r);
+  $('#cta-vraag').hidden = !(r.tekort > 0);
   tekenBreakEven();
   renderJaren(r);
 }
@@ -402,7 +404,8 @@ const STAPPEN = ['levering', 'ingekocht', 'aanbod', 'uitkomst'];
 function route() {
   const naam = location.hash.slice(1) || 'start';
   const stap = STAPPEN.includes(naam) ? naam : null;
-  const view = stap ? 'rekenen' : ['uitleg', 'producent'].includes(naam) ? naam : 'start';
+  const aanmelding = { aanbieden: 'aanbod', aanvragen: 'vraag' }[naam];
+  const view = stap ? 'rekenen' : aanmelding ? 'aanmelden' : ['uitleg', 'producent', 'privacy'].includes(naam) ? naam : 'start';
   for (const el of $$('[data-view]')) el.hidden = el.dataset.view !== view;
   for (const a of $$('[data-nav]')) {
     if (a.dataset.nav === view) a.setAttribute('aria-current', 'page');
@@ -434,6 +437,7 @@ function route() {
   }
   if (view === 'start') startMeter();
   if (view === 'producent') tekenProducent();
+  if (aanmelding) openAanmelding(aanmelding);
   window.scrollTo(0, 0);
 }
 
@@ -444,5 +448,6 @@ function startMeter() {
 }
 
 initProducent();
+initAanmelding();
 addEventListener('hashchange', route);
 route();
