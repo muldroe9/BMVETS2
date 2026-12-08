@@ -21,6 +21,8 @@ en het wetsvoorstel 36 947. Alle parameters staan in [`js/regels.js`](js/regels.
 | Buy-out | €450/t (2027), +2% per jaar tot €527/t (2035), voor de volledige verplichting mogelijk |
 | Sparen | max. 10% van de jaarverplichting, niet in een jaar met buy-out; lenen kan niet |
 
+**Eenheden:** alle bedragen per MWh gelden per MWh onderwaarde, zoals de NEa rekent. Gasmarktprijzen (TTF) staan meestal per MWh bovenwaarde; 1 MWh bovenwaarde ≈ 0,90 MWh onderwaarde (`REGELS.onderPerBoven`).
+
 **Break-even:** inkopen is goedkoper zolang de GGE-prijs onder de buy-out ligt, ofwel zolang
 de meerprijs van groen gas (€/MWh) onder `buy-out/1000 × 3,6 × (80 − ketenemissie)` ligt.
 
@@ -87,7 +89,7 @@ npm test
 
 De rekentools werken op elke statische host. Het aanmeldformulier gebruikt Netlify Forms; daarvoor moet de site op Netlify draaien.
 
-1. **Gegevens invullen.** Vul in `js/config.js` uw bedrijfsnaam, KvK-nummer, adres en e-mailadres in, en de `reactietermijn` (bijvoorbeeld `'twee werkdagen'`). Die komen in de privacyverklaring, de voettekst, de bevestiging en de foutmelding van het formulier. Zolang ze leeg zijn, toont `#privacy` een waarschuwing **en weigert Netlify te publiceren**: `scripts/controleer-config.mjs` stopt de build. Controleer het zelf met `node scripts/controleer-config.mjs`.
+1. **Gegevens invullen.** Vul in `js/config.js` uw bedrijfsnaam, KvK-nummer, adres en e-mailadres in, en de `reactietermijn` (bijvoorbeeld `'twee werkdagen'`). Die komen in de privacyverklaring, de voettekst, de bevestiging en de foutmelding van het formulier. Zolang ze leeg zijn, toont `#privacy` een waarschuwing **en weigert Netlify te publiceren**: `scripts/controleer-config.mjs` stopt de build. Controleer het zelf met `node scripts/controleer-config.mjs`. Vul ook `vergoeding` in (hoe u verdient, voor de voettekst: wees open over uw rol als bemiddelaar) en `doorgifte` (de grondslag voor doorgifte van formuliergegevens naar Netlify in de VS, na controle).
 2. **Domein kopen** bij een registrar (bijvoorbeeld TransIP, Versio of Cloudflare), zoals `groengaswaarde.nl`.
 3. **Netlify-account** aanmaken en via *Add new site → Import an existing project* deze GitHub-repository koppelen. Kies de branch die u wilt publiceren. `netlify.toml` regelt de rest; het build-commando is alleen de controle op `config.js`.
 4. **Formulieren aanzetten:** *Site configuration → Forms → Enable form detection*, en daarna één keer opnieuw deployen. Netlify vindt dan het formulier `aanmelding`.
@@ -102,7 +104,7 @@ Zonder Netlify kunt u het formulier ook naar een andere dienst sturen (bijvoorbe
 ## Bijwerken wanneer de regelgeving definitief is
 
 Pas `js/regels.js` aan (doelen, buy-out, fossiele referentie, spaarlimiet, `status`, `statusKort` en bronnen) en
-draai `npm test`. `statusKort` staat bovenaan elke pagina: werk die bij zodra de Eerste Kamer heeft gestemd. De tests controleren onder meer de buy-out-reeks en de rekenvoorbeelden.
+draai `npm test`. `statusKort` staat bovenaan elke pagina: werk die bij zodra de datum van inwerkingtreding bekend is en zodra Besluit en Regeling zijn vastgesteld. De tests controleren onder meer de buy-out-reeks en de rekenvoorbeelden.
 
 ## Roadmap: ETS2
 

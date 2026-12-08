@@ -72,24 +72,24 @@ export function renderProducent() {
   $('#p-voorbeeld-tekst').textContent = eigenInvoer
     ? 'U rekent met uw eigen cijfers. Ze blijven alleen in deze browser.'
     : 'U ziet een voorbeeld van een middelgrote vergister. Vul uw eigen cijfers in; ze blijven in uw browser.';
-  $('#p-getal').innerHTML = `${esc(euro(r.premie, 2))}<small> per MWh</small>`;
+  $('#p-getal').innerHTML = `${esc(euro(r.netto, 2))}<small> per MWh</small>`;
   $('#p-sub').textContent =
-    `Bij een GGE-prijs van ${euro(r.prijs)} per t CO₂-eq levert uw gas ${fmt(r.ggePerMWh)} GGE per MWh op. ` +
-    `Bij de buy-out van ${euro(r.buyout)} (${r.jaar}) is dat hooguit ${euro(r.premieMax, 2)} per MWh.` +
+    `Uw gas levert ${fmt(r.ggePerMWh)} GGE per MWh op. Bij een GGE-prijs van ${euro(r.prijs)} per ton CO₂-eq is dat ${euro(r.premie, 2)} per MWh, min ${euro(kosten, 2)} kosten. ` +
+    `Bij de buy-out van ${euro(r.buyout)} (${r.jaar}) is het hooguit ${euro(r.premieMax, 2)} per MWh vóór kosten. Bedragen per MWh onderwaarde.` +
     (!r.voldoet70 ? ' Let op: met deze ketenemissie haalt uw gas de RED-drempel waarschijnlijk niet.' : !r.voldoet80 ? ' Let op: voor installaties vanaf 2026 ligt de RED-drempel op 16 g/MJ.' : '');
 
   const cijfers = [
     ['Meerwaarde per jaar', euroKort(r.jaarwaarde), `na ${euro(kosten, 2)}/MWh kosten`],
-    ['GGE’s per jaar', ton(r.ggeTotaal), `CO₂-eq; ${fmt(r.aandeelLandelijk * 100, 2)}% van de landelijke verplichting`],
+    ['GGE’s per jaar', fmt(r.ggeTotaal), `= ${ton(r.ggeTotaal)} CO₂-eq; ${fmt(r.aandeelLandelijk * 100, 2)}% van de landelijke verplichting`],
     ['Elke g/MJ lager', `+${euro(r.waardePerGramMWh, 2)}/MWh`, `${euroKort(r.waardePerGramJaar)} per jaar`],
-    ['Indicatieve verkoopprijs', `${euro(r.totaalprijsMWh, 2)}/MWh`, 'grijs gas plus meerwaarde'],
+    ['Indicatieve verkoopprijs', `${euro(r.totaalprijsMWh, 2)}/MWh`, 'grijs gas plus GGE-waarde, vóór uw kosten'],
   ];
   $('#p-cijfers').innerHTML = cijfers.map(([dt, dd, sub]) => `<div><dt>${esc(dt)}</dt><dd>${esc(dd)}<small>${esc(sub)}</small></dd></div>`).join('');
 
   $('#sam-prijs').textContent = `GGE ${euro(r.prijs)}/t, grijs gas ${euro(Number(inv.grijsMWh) || 0)}/MWh, kosten ${euro(kosten, 2)}/MWh`;
   $('#sam-sde').textContent = r.sde ? `SDE++ ${euro(r.sde, 2)}/MWh` : 'Optioneel';
-  $('#balk-prod-tekst').innerHTML = `Meerwaarde <b>${esc(euro(r.premie, 2))}/MWh</b>, <b>${esc(euroKort(r.jaarwaarde))}</b> per jaar`;
-  meld(`Meerwaarde ${fmt(r.premie, 2)} euro per MWh, ${euroKort(r.jaarwaarde)} per jaar.`);
+  $('#balk-prod-tekst').innerHTML = `Meerwaarde <b>${esc(euro(r.netto, 2))}/MWh</b> · <b>${esc(euroKort(r.jaarwaarde))}</b> per jaar`;
+  meld(`Meerwaarde na kosten ${fmt(r.netto, 2)} euro per MWh, ${euroKort(r.jaarwaarde)} per jaar.`);
 
   renderSde(r, kosten);
   renderJaren(r, inv);
@@ -116,8 +116,8 @@ function renderJaren(r, inv) {
   $('#p-jaren-sub').textContent = `Met een GGE-prijs van ${fmt(deel * 100)}% van de buy-out, zoals nu ingevuld. De buy-out stijgt 2% per jaar, dus uw gas wordt elk jaar iets meer waard.`;
   $('#p-jaartabel').innerHTML =
     '<caption class="sr">Meerwaarde per MWh en per jaar, bij gelijke productie</caption>' +
-    '<thead><tr><th scope="col">Jaar</th><th scope="col" class="baan-cel"><span class="sr">Verloop</span></th><th scope="col">Meerwaarde per MWh</th><th scope="col">Buy-out per t</th><th scope="col">Meerwaarde per jaar</th></tr></thead><tbody>' +
-    data.map((d) => `<tr${d.jaar === r.jaar ? ' class="actief"' : ''}><th scope="row" style="font-weight:inherit">${d.jaar}</th><td class="baan-cel" aria-hidden="true"><span class="baan"><i style="width:${(Math.max(0, d.jaarwaarde) / max) * 100}%"></i></span></td><td>${euro(d.premie, 2)}</td><td>${euro(d.buyout)}</td><td>${euroKort(d.jaarwaarde)}</td></tr>`).join('') +
+    '<thead><tr><th scope="col">Jaar</th><th scope="col" class="baan-cel"><span class="sr">Verloop</span></th><th scope="col">Meerwaarde per MWh, na kosten</th><th scope="col">Buy-out per t</th><th scope="col">Meerwaarde per jaar, na kosten</th></tr></thead><tbody>' +
+    data.map((d) => `<tr${d.jaar === r.jaar ? ' class="actief"' : ''}><th scope="row" style="font-weight:inherit">${d.jaar}</th><td class="baan-cel" aria-hidden="true"><span class="baan"><i style="width:${(Math.max(0, d.jaarwaarde) / max) * 100}%"></i></span></td><td>${euro(d.netto, 2)}</td><td>${euro(d.buyout)}</td><td>${euroKort(d.jaarwaarde)}</td></tr>`).join('') +
     '</tbody>';
 }
 
@@ -158,7 +158,7 @@ function tekenWaarde() {
   }
   box.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true">${s}</svg>`;
   $('#p-legenda').innerHTML =
-    `<span><i style="border-color:var(--green)"></i>Bij ${esc(euro(r.prijs))}/t, na kosten</span>` +
+    `<span><i style="border-color:var(--green)"></i>Uw gas bij ${esc(euro(r.prijs))}/t, na kosten</span>` +
     `<span><i style="border-color:var(--red)"></i>Maximum: buy-out ${esc(euro(r.buyout))}/t</span>` +
     (r.sde ? '<span><i style="border-color:var(--ink);border-top-style:dashed"></i>Uw SDE++</span>' : '') +
     '<span><i style="border-color:var(--ink);border-top-style:dotted"></i>Indicatieve RED-drempel</span>';

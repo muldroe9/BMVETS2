@@ -7,15 +7,18 @@
 export const REGELS = {
   naam: 'Bijmengverplichting groen gas',
   status:
-    'Wet bijmengverplichting groen gas (Kamerstuk 36 947): aangenomen door de Tweede Kamer op 6 oktober 2026; ' +
-    'stemming in de Eerste Kamer gepland op 8 december 2026. Beoogde inwerkingtreding 1 januari 2027. ' +
-    'Het Besluit en de Regeling bijmengverplichting groen gas zijn nog concepten (consultatie juli–augustus 2026).',
+    'Wet bijmengverplichting groen gas (Kamerstuk 36 947): aangenomen door de Tweede Kamer op 6 oktober 2026 ' +
+    'en door de Eerste Kamer op 8 december 2026. De wet treedt in werking op een bij koninklijk besluit te bepalen datum; ' +
+    'beoogd is 1 januari 2027. Het Besluit en de Regeling bijmengverplichting groen gas zijn nog concepten ' +
+    '(internetconsultatie juli–augustus 2026). Bedragen en data op deze site volgen die concepten en kunnen nog wijzigen.',
   peildatum: '8 december 2026',
-  // Eén zin voor de statusbalk bovenaan elke pagina. Werk deze bij na de stemming in de Eerste Kamer
+  // Eén zin voor de statusbalk bovenaan elke pagina. Werk deze bij bij inwerkingtreding
   // en bij vaststelling van het Besluit en de Regeling.
   statusKort:
-    'Stand 8 december 2026: wetsvoorstel 36 947 ligt ter stemming in de Eerste Kamer. ' +
-    'Het Besluit en de Regeling zijn nog concept; bedragen kunnen wijzigen.',
+    'Stand 8 december 2026: de Eerste Kamer heeft de wet aangenomen. ' +
+    'Besluit en Regeling zijn nog concept; bedragen en data kunnen wijzigen.',
+  // Nog kortere versie voor smalle schermen.
+  statusMini: 'Wet aangenomen; Besluit en Regeling nog concept.',
 
   // 1 groengaseenheid (GGE) = 1 kg CO2-equivalent-ketenemissiereductie (art. 9.9.3.1 Wm).
   kgPerGGE: 1,
@@ -28,6 +31,8 @@ export const REGELS = {
   // Omrekenfactor voor m³ aardgasequivalent (onderwaarde), gebruikelijke Nederlandse conventie.
   mjPerM3: 31.65,
   mjPerMWh: 3600,
+  // MWh onderwaarde per MWh bovenwaarde (31,65 / 35,17 MJ per m³). Marktprijzen (TTF) gelden per MWh bovenwaarde.
+  onderPerBoven: 31.65 / 35.17,
 
   // Sparen: max. 10% van de afgeschreven jaarverplichting, en alleen als er dat jaar
   // géén buy-out is gebruikt (art. 11 concept-Besluit). Lenen kan niet.
@@ -80,7 +85,7 @@ export const REGELS = {
       gebruik: 'Buy-out per jaar (€450–€527/t), volledige afkoop toegestaan, onderste verbrandingswaarde, fossiele referentie 80 g CO2eq/MJ',
     },
     {
-      titel: 'Wetsvoorstel en memorie van toelichting (Staatscourant 2026, 19452)',
+      titel: 'Advies Raad van State en nader rapport, met het wetsvoorstel en de memorie van toelichting zoals aangeboden (Staatscourant 2026, 19452)',
       url: 'https://zoek.officielebekendmakingen.nl/stcrt-2026-19452.html',
       gebruik: 'Definities (leverancier aan afnemers, levering aan ETS2-sectoren), 1 GGE = 1 kg, relatie met ETS2',
     },
@@ -90,9 +95,9 @@ export const REGELS = {
       gebruik: 'Jaarcyclus, GGE-register, inboeken met GvO en PoS, geen SDE++-gas',
     },
     {
-      titel: 'Eerste Kamer: dossier 36 947 Wet bijmengverplichting groen gas',
-      url: 'https://www.eerstekamer.nl/wetsvoorstel/36947_wet_bijmengverplichting',
-      gebruik: 'Actuele parlementaire status',
+      titel: 'Eerste Kamer, 8 december 2026: Wet bijmengverplichting groen gas aangenomen',
+      url: 'https://www.eerstekamer.nl/nieuws/20261208/wet_bijmengverplichting_groen_gas',
+      gebruik: 'Parlementaire status',
     },
     {
       titel: 'Rijksoverheid, 9 oktober 2026: voorstel voor bijmengen groen gas stap dichterbij',

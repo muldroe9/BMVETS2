@@ -6,7 +6,7 @@ export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const nf = (d) => new Intl.NumberFormat('nl-NL', { minimumFractionDigits: d, maximumFractionDigits: d });
 export const fmt = (x, d = 0) => (Number.isFinite(x) ? nf(d).format(x) : '–');
 export const euro = (x, d = 0) => (Number.isFinite(x) ? `€ ${fmt(x, d)}` : '–');
-export const euroKort = (x) => (!Number.isFinite(x) ? '–' : Math.abs(x) >= 1e6 ? `€ ${fmt(x / 1e6, 2)} mln` : euro(x));
+export const euroKort = (x) => (!Number.isFinite(x) ? '–' : Math.abs(x) >= 1e5 ? `€ ${fmt(x / 1e6, 2)} mln` : euro(x));
 /** kg CO2-eq (= GGE) naar tonnen, met één decimaal onder 10 t. */
 export const ton = (kg) => `${fmt(kg / 1000, kg > 0 && kg < 10_000 ? 1 : 0)} t`;
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -79,7 +79,8 @@ export function koppelActies(kaart, route, staatFn, melder) {
 
 addEventListener('beforeprint', () => {
   const datum = new Date().toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
-  for (const el of $$('.print-kop')) el.textContent = `Groen gas of buy-out. Berekening van ${datum}. ${location.href}`;
+  const adres = `${location.origin}${location.pathname}${location.hash.split('?')[0]}`;
+  for (const el of $$('.print-kop')) el.textContent = `Groen gas of buy-out · berekening van ${datum} · ${adres}`;
   for (const d of $$('details.berekening')) d.open = true;
 });
 

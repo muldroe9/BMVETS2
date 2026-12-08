@@ -16,8 +16,16 @@ export const CONFIG = {
     endpoint: '/',
   },
 
+  // Hoe u verdient, in één zin voor de voettekst. Wees open over uw rol als bemiddelaar, bijv.
+  // 'Bij een geslaagde bemiddeling rekenen wij de verkoper een vergoeding per MWh.' Leeg = niets vermelden.
+  vergoeding: '',
+
   // Reactietermijn die het formulier belooft, bijv. 'twee werkdagen'. Leeg = geen termijn noemen.
   reactietermijn: '',
+
+  // Grondslag voor de doorgifte van formuliergegevens naar Netlify (VS), na controle, bijv.
+  // 'het EU-VS Data Privacy Framework' of 'standaardcontractbepalingen van de Europese Commissie'.
+  doorgifte: '',
 
   // Bewaartermijn van aanmeldingen, zoals vermeld in de privacyverklaring.
   bewaartermijnMaanden: 24,

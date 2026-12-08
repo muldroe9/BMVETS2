@@ -56,6 +56,14 @@ function initFormulier() {
   form.addEventListener('input', () => { eigenInvoer = true; update(); });
   form.addEventListener('change', update);
   form.addEventListener('submit', (e) => e.preventDefault());
+  $('#oordeel').addEventListener('click', (e) => {
+    if (!e.target.closest('[data-wijzig-E]')) return;
+    $('#aanbod').open = true;
+    const veld = $('#aanbodKetenemissie');
+    veld.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    veld.focus({ preventScroll: true });
+    veld.select();
+  });
   koppelActies($('#uitkomst'), 'leveranciers', leesFormulier, meld);
   volgResultaat($('#uitkomst'), $('#balk-lev'));
 }
@@ -102,20 +110,23 @@ function update() {
   for (const el of $$('[data-modus]')) el.hidden = el.dataset.modus !== staat.modus;
   for (const el of $$('[data-aanbod]')) el.hidden = el.dataset.aanbod !== staat.aanbodType;
 
+  const eersteJaar = Number(staat.jaar) === JAREN[0];
+  $('#gespaard').disabled = eersteJaar;
+  $('#gespaard-hint').hidden = !eersteJaar;
+  if (eersteJaar) delete staat.gespaard;
   const r = berekenScenario(staat);
-  const E = staat.aanbodType === 'groengas' && staat.aanbodKetenemissie !== '' && Number.isFinite(getal(staat.aanbodKetenemissie)) ? getal(staat.aanbodKetenemissie) : 10;
+  const E = staat.aanbodKetenemissie !== '' && staat.aanbodKetenemissie != null && Number.isFinite(getal(staat.aanbodKetenemissie)) ? getal(staat.aanbodKetenemissie) : 10;
   laatste = { r, E, staat };
 
   const aanname = ets2VolumeBcm(r.jaar);
   $('#totaalEts2Bcm').placeholder = fmt(aanname, 1);
-  $('#ets2vol-hint').textContent = `Leeg laten = ${fmt(aanname, 1)} mrd m³ voor ${r.jaar}: onze aanname, afgeleid uit de kabinetsschatting van de maximale meerkosten. De NEa stelt de werkelijke waarde achteraf vast.`;
+  $('#ets2vol-hint').textContent = `Laat u dit leeg, dan rekenen wij met ${fmt(aanname, 1)} mrd m³ voor ${r.jaar}. Dat is onze eigen aanname, afgeleid uit de kabinetsschatting van de maximale meerkosten. De NEa stelt de werkelijke waarde achteraf vast.`;
   const lb = leesbaar(getal(staat.eigenLevering), staat.eenheid);
   $('#levering-leesbaar').textContent = lb ? `${lb}. ` : '';
   $('#voorbeeld-tekst').textContent = eigenInvoer
     ? 'U rekent met uw eigen cijfers. Ze blijven alleen in deze browser.'
     : 'U ziet een voorbeeld van een middelgrote leverancier. Vul uw eigen cijfers in; ze blijven in uw browser.';
 
-  renderMeter(r);
   renderBuis(r);
   renderOordeel(r, E);
   renderKerncijfers(r, E);
@@ -123,36 +134,27 @@ function update() {
   renderBon(r, E, staat);
   renderTodo(r);
   renderJaren(r);
-  renderSamenvattingen(r, staat);
+  renderSamenvattingen(r, staat, E);
   tekenBreakEven();
 }
 
 // ---- De gasmeter ------------------------------------------------------------------
 
 function renderTelwerk(tel, t) {
-  const tiendes = Math.round(t * 10);
-  const geheel = String(Math.floor(tiendes / 10));
+  const geheel = String(Math.round(t));
   const n = Math.max(6, geheel.length);
   const cijfers = geheel.padStart(n, '0').split('').map(Number);
   if (tel.dataset.n !== String(n)) {
-    const rol = (cls) => `<div class="rol ${cls}" aria-hidden="true"><div class="rol-strip">${[...Array(10).keys()].map((d) => `<span>${d}</span>`).join('')}</div></div>`;
-    tel.innerHTML = Array(n).fill(rol('')).join('') + '<span class="komma" aria-hidden="true">,</span>' + rol('rood');
+    const rol = `<div class="rol" aria-hidden="true"><div class="rol-strip">${[...Array(10).keys()].map((d) => `<span>${d}</span>`).join('')}</div></div>`;
+    tel.innerHTML = Array(n).fill(rol).join('');
     tel.dataset.n = String(n);
   }
   const rollen = $$('.rol', tel);
   const eersteNietNul = cijfers.findIndex((d) => d !== 0);
-  [...cijfers, tiendes % 10].forEach((d, i) => {
+  cijfers.forEach((d, i) => {
     rollen[i].querySelector('.rol-strip').style.transform = `translateY(${-d * 10}%)`;
-    rollen[i].classList.toggle('leeg', i < n && (eersteNietNul === -1 ? i < n - 1 : i < eersteNietNul));
+    rollen[i].classList.toggle('leeg', eersteNietNul === -1 ? i < n - 1 : i < eersteNietNul);
   });
-}
-
-function renderMeter(r) {
-  const tel = $('#telwerk');
-  renderTelwerk(tel, r.verplichting / 1000);
-  tel.setAttribute('aria-label', `Jaarverplichting ${r.jaar}: ${fmt(r.verplichting / 1000, 1)} ton CO2-equivalent`);
-  $('#m-jaar').textContent = r.jaar;
-  $('#m-sub').textContent = `${fmt(r.aandeel * 100, 3)}% van ${fmt(REGELS.jaren[r.jaar].doelMton * 1e6)} t`;
 }
 
 function renderBuis(r) {
@@ -171,6 +173,7 @@ function renderBuis(r) {
     r.tekort > 0 ? ['var(--red)', 'Tekort', r.tekort] : ['var(--green)', 'Overschot', r.overschot],
   ].filter((x) => x[2] > 0);
   $('#buis-legenda').innerHTML = leg.map(([c, n, v]) => `<span><i style="background:${c}"></i>${n} <b>${ton(v)}</b></span>`).join('');
+  $('#buis-kop').textContent = r.verplichting > 0 ? `Dekking van uw jaarverplichting van ${ton(r.verplichting)} CO₂-eq` : 'Dekking';
   buis.setAttribute('aria-label', `Dekking: ${leg.map(([, n, v]) => `${n.toLowerCase()} ${fmt(v / 1000)} ton`).join(', ')}.`);
 }
 
@@ -179,38 +182,48 @@ function renderBuis(r) {
 function renderOordeel(r, E) {
   const a = r.aanbod;
   const be = breakEvenPremieMWh(r.jaar, E);
-  let cls = '', tag, kop, tekst;
+  const knop = `<button type="button" class="tekstlink" data-wijzig-E>wijzigen</button>`;
+  let cls = '', tag, kop, tekst, balk;
   if (r.verplichting === 0) {
-    tag = 'Geen jaarverplichting';
+    tag = 'Nog geen verplichting';
     kop = 'Vul uw levering of marktaandeel in';
-    tekst = 'Dan rekenen we uw jaarverplichting en de maximale inkoopprijs uit.';
+    tekst = esc('Dan berekenen wij uw jaarverplichting en de maximale meerprijs voor groen gas.');
+    balk = 'Vul uw levering in';
   } else if (r.tekort === 0) {
     cls = 'goed';
     tag = 'Verplichting gedekt';
     kop = `U heeft ${ton(r.overschot)} CO₂-eq over`;
-    tekst = `Daarvan mag ${ton(r.teSparen)} mee naar volgend jaar (10% van uw jaarverplichting).` + (r.vervalt > 0 ? ` De overige ${ton(r.vervalt)} vervalt op 1 augustus ${r.jaar + 1}, tenzij u die verkoopt.` : '');
+    tekst = esc(`Daarvan mag ${ton(r.teSparen)} mee naar volgend jaar (10% van uw jaarverplichting).` + (r.vervalt > 0 ? ` De overige ${ton(r.vervalt)} vervalt op 1 augustus ${r.jaar + 1}, tenzij u die verkoopt.` : ''));
+    balk = `Gedekt, <b>${ton(r.overschot)}</b> over`;
   } else if (!a) {
-    tag = `Maximale inkoopprijs ${r.jaar}`;
-    kop = `Inkopen loont tot ${euro(r.buyout)} per t CO₂-eq`;
-    tekst = `Voor uw tekort van ${ton(r.tekort)} betaalt u anders ${euroKort(r.buyoutKostenTekort)} buy-out. Groen gas van ${fmt(E, 0)}\u00a0g/MJ mag dus hooguit ${euro(be, 2)}/MWh meer kosten dan grijs gas.`;
+    tag = `Maximale meerprijs ${r.jaar}`;
+    kop = `Groen gas loont tot ${euro(be, 2)}/MWh boven grijs gas`;
+    tekst = esc(`Daarboven is de buy-out van ${euro(r.buyout)} per t CO₂-eq goedkoper. Gerekend met groen gas van ${fmt(E, Number.isInteger(E) ? 0 : 1)} g/MJ`) + ` (${knop}). ` +
+      esc(`Uw tekort is ${ton(r.tekort)}: zonder inkoop betaalt u ${euroKort(r.buyoutKostenTekort)} buy-out.`);
+    balk = `Max. <b>${euro(be, 2)}/MWh</b> · tekort <b>${ton(r.tekort)}</b>`;
   } else if (a.goedkoper) {
     cls = 'goed';
     tag = 'Offerte goedkoper dan de buy-out';
     kop = `Deze offerte bespaart ${euroKort(a.besparing)}`;
-    tekst = `U betaalt ${euro(a.prijsTon)} per t CO₂-eq in plaats van ${euro(r.buyout)}.` + (a.benodigdMWh != null && Number.isFinite(a.benodigdMWh) ? ` Voor uw tekort van ${ton(r.tekort)} heeft u ${fmt(a.benodigdMWh)} MWh van dit groen gas nodig.` : '');
+    tekst = esc(`U betaalt ${euro(a.prijsTon)} per t CO₂-eq in plaats van ${euro(r.buyout)}.` + (a.benodigdMWh != null && Number.isFinite(a.benodigdMWh) ? ` Voor uw tekort van ${ton(r.tekort)} heeft u ${fmt(a.benodigdMWh)} MWh van dit groen gas nodig.` : ''));
+    balk = `Offerte <b>${euroKort(a.besparing)}</b> goedkoper`;
   } else {
     cls = 'slecht';
     tag = 'Buy-out goedkoper';
     kop = `De buy-out is ${euroKort(-a.besparing)} goedkoper`;
-    tekst = `De offerte komt uit op ${euro(a.prijsTon)} per t CO₂-eq, de buy-out op ${euro(r.buyout)}.` + (a.breakEvenPremieMWh != null ? ` Bij ${fmt(a.ketenemissie, 1)}\u00a0g/MJ moet de meerprijs onder ${euro(a.breakEvenPremieMWh, 2)}/MWh blijven.` : '') + ' Wie de buy-out betaalt, mag dat jaar niet sparen.';
+    tekst = esc(`De offerte komt uit op ${euro(a.prijsTon)} per t CO₂-eq, de buy-out op ${euro(r.buyout)}.` + (a.breakEvenPremieMWh != null ? ` Bij ${fmt(a.ketenemissie, 1)} g/MJ moet de meerprijs onder ${euro(a.breakEvenPremieMWh, 2)}/MWh blijven.` : '') + ' Wie de buy-out betaalt, mag dat jaar niet sparen.');
+    balk = `Buy-out <b>${euroKort(-a.besparing)}</b> goedkoper`;
   }
   const el = $('#oordeel');
   el.className = `res-deel antwoord ${cls}`;
   $('.status-tag', el).textContent = tag;
   $('h2', el).textContent = kop;
-  $('p', el).textContent = tekst;
+  $('p', el).innerHTML = tekst;
   meld(`${kop}. Jaarverplichting ${fmt(r.verplichting / 1000)} ton, tekort ${fmt(r.tekort / 1000)} ton.`);
-  $('#balk-lev-tekst').innerHTML = `Verplichting <b>${ton(r.verplichting)}</b>, tekort <b>${ton(r.tekort)}</b>`;
+  const mb = $('#balk-lev');
+  mb.classList.toggle('goed', cls === 'goed');
+  mb.classList.toggle('slecht', cls === 'slecht');
+  $('#balk-lev-tekst').innerHTML = balk;
   const cta = $('#cta-vraag');
   cta.hidden = !(r.tekort > 0);
   $('#cta-vraag-kop').textContent = `Tekort van ${ton(r.tekort)} voor ${r.jaar} afdekken?`;
@@ -219,12 +232,14 @@ function renderOordeel(r, E) {
 function renderKerncijfers(r, E) {
   const doelT = REGELS.jaren[r.jaar].doelMton * 1e6;
   const cijfers = [
-    ['Jaarverplichting', ton(r.verplichting), `CO₂-eq; ${fmt(r.aandeel * 100, 3)}% van ${fmt(doelT)} t`],
+    ['Jaarverplichting', ton(r.verplichting), `${fmt(r.aandeel * 100, 3)}% van ${fmt(doelT)} t landelijk`],
     r.tekort > 0 || r.verplichting === 0
       ? ['Tekort', ton(r.tekort), `na ${ton(r.beschikbaar)} dekking`]
       : ['Overschot', ton(r.overschot), `${ton(r.teSparen)} mag mee naar ${r.jaar + 1}`],
     ['Buy-out voor het tekort', euroKort(r.buyoutKostenTekort), `${ton(r.tekort)} × ${euro(r.buyout)}`],
-    ['Maximale meerprijs groen gas', `${euro(breakEvenPremieMWh(r.jaar, E), 2)}/MWh`, `bij ${fmt(E, 0)}\u00a0g/MJ; ${euro(breakEvenPremieM3(r.jaar, E), 3)} per m³`],
+    r.aanbod
+      ? ['Maximale meerprijs groen gas', `${euro(breakEvenPremieMWh(r.jaar, E), 2)}/MWh`, `bij ${fmt(E, 1)}\u00a0g/MJ; ${euro(breakEvenPremieM3(r.jaar, E), 3)} per m³`]
+      : ['Maximale prijs per GGE-ton', euro(r.buyout), `gelijk aan de buy-out ${r.jaar}`],
   ];
   $('#kerncijfers').innerHTML = cijfers.map(([dt, dd, sub]) => `<div><dt>${esc(dt)}</dt><dd>${esc(dd)}<small>${esc(sub)}</small></dd></div>`).join('');
 }
@@ -239,8 +254,8 @@ function renderLadder(r) {
   const stappen = [0, max / 4, max / 2, (3 * max) / 4, max];
   $('#ladder').innerHTML = `
     <div class="ladder-baan"><i class="z-goed" style="width:${p(r.buyout)}"></i><i class="z-slecht" style="flex:1"></i></div>
-    <div class="ladder-plafond" style="left:${p(r.buyout)}"><span>Buy-out ${euro(r.buyout)}</span></div>
-    <div class="ladder-aanbod" style="left:${p(prijs)}"><span>Offerte ${euro(prijs)}</span></div>
+    <div class="ladder-plafond" style="left:${p(r.buyout)}"><span>Buy-out ${euro(r.buyout)}/t</span></div>
+    <div class="ladder-aanbod" style="left:${p(prijs)}"><span>Offerte ${euro(prijs)}/t</span></div>
     <div class="ladder-as">${stappen.map((s) => `<span>${euro(s)}</span>`).join('')}</div>`;
   $('#ladder').setAttribute('aria-label', `Prijs per ton CO2-equivalent: offerte ${fmt(prijs)} euro, buy-out ${fmt(r.buyout)} euro.`);
 }
@@ -274,13 +289,13 @@ function renderBon(r, E, staat) {
   $('#bon').innerHTML = rijen.join('');
 }
 
-function renderSamenvattingen(r, staat) {
+function renderSamenvattingen(r, staat, E) {
   const n = r.partijen.filter((x) => getal(x.hoeveelheid) > 0).length;
   const delen = [];
   if (n) delen.push(`${ton(r.ggeGroenGas)} uit ${n} ${n === 1 ? 'partij' : 'partijen'} groen gas`);
   if (r.gespaard + r.gekocht) delen.push(`${ton(r.gespaard + r.gekocht)} gespaard of overgenomen`);
   $('#sam-dekking').textContent = delen.length ? delen.join(', ') : 'Nog niets ingekocht';
-  $('#sam-aanbod').textContent = r.aanbod ? `Offerte van ${euro(r.aanbod.prijsTon)} per t CO₂-eq` : 'Optioneel';
+  $('#sam-aanbod').textContent = r.aanbod ? `Offerte van ${euro(r.aanbod.prijsTon)} per t CO₂-eq` : `Optioneel · gerekend met ${fmt(E, Number.isInteger(E) ? 0 : 1)}\u00a0g/MJ`;
 }
 
 // ---- Planning ------------------------------------------------------------------------------
@@ -289,13 +304,13 @@ function renderTodo(r) {
   const j = r.jaar + 1;
   $('#planning-jaar').textContent = r.jaar;
   const taken = [
-    [`Heel ${r.jaar}`, 'U', 'Groen gas inkopen met GvO en PoS; de GvO’s overboeken naar uw NEa-rekening bij VertiCer.', 'groen'],
+    [`Heel ${r.jaar}`, 'U', 'Groen gas inkopen met GvO en PoS voor dezelfde levering; de GvO’s overboeken naar de rekening van de NEa bij VertiCer.', 'groen'],
     [`Vóór 1 mei ${j}`, 'U', 'ETS2-emissieverslag indienen en het groen gas inboeken in het GGE-register.', ''],
-    [`Vóór 1 juni ${j}`, 'NEa', 'Stelt uw marktaandeel en uw definitieve jaarverplichting vast.', ''],
+    [`Uiterlijk 1 juni ${j}`, 'NEa', 'Stelt uw marktaandeel en uw definitieve jaarverplichting vast.', ''],
     r.tekort > 0
-      ? [`Vóór 1 juli ${j}`, 'U', `Tekort afdekken: GGE’s overnemen, of de buy-out aanvragen voor ${ton(r.tekort)} en vóór 15 juli betalen (${euroKort(r.buyoutKostenTekort)}).`, 'rood']
-      : [`Vóór 1 juli ${j}`, 'U', 'Een eventueel overschot verkopen aan andere leveranciers.', ''],
-    [`1 augustus ${j}`, 'NEa', r.overschot > 0 ? `Schrijft uw GGE’s af. Tot ${ton(r.teSparen)} mag u sparen.` : 'Schrijft uw GGE’s af. Een negatief saldo vult u binnen drie maanden aan.', 'groen'],
+      ? [`Uiterlijk 1 juli ${j}`, 'U', `Tekort afdekken: GGE’s overnemen, of de buy-out aanvragen voor ${ton(r.tekort)} en uiterlijk 15 juli betalen (${euroKort(r.buyoutKostenTekort)}).`, 'rood']
+      : [`Uiterlijk 1 juli ${j}`, 'U', 'Een eventueel overschot verkopen aan andere leveranciers.', ''],
+    [`1 augustus ${j}`, 'NEa', r.overschot > 0 ? `Schrijft uw GGE’s af. Tot ${ton(r.teSparen)} mag u sparen.` : 'Schrijft uw GGE’s af. Een negatief saldo vult u binnen drie kalendermaanden aan.', 'groen'],
   ];
   $('#todo').innerHTML = taken.map(([d, wie, t, c]) => `<li class="${c}"><span class="wanneer">${esc(d)}</span><span class="wie">${wie === 'U' ? 'Door u' : 'Door de NEa'}</span><p>${esc(t)}</p></li>`).join('');
 }
@@ -334,11 +349,11 @@ function tekenBreakEven() {
   s += `<text x="${m.l + iw / 2}" y="${H - 4}" text-anchor="middle">ketenemissie (g CO₂-eq/MJ)</text>`;
   s += `<text x="${m.l}" y="${m.t - 8}" text-anchor="start">€/MWh boven grijs gas</text>`;
   s += `<line class="as" x1="${x(24)}" x2="${x(24)}" y1="${m.t}" y2="${m.t + ih}" stroke-dasharray="2 3" style="stroke:var(--ink)"/>`;
-  s += `<path class="lijn" d="M${x(x0)},${y(f(x0))} L${x(x1)},${y(f(x1))}"/>`;
+  s += `<path class="plafond" d="M${x(x0)},${y(f(x0))} L${x(x1)},${y(f(x1))}"/>`;
   s += `<text class="lbl" x="${x(-95)}" y="${y(f(-95) * 0.3)}">Inkopen goedkoper</text>`;
   s += `<text class="lbl" x="${x(-95)}" y="${m.t + 20}">Buy-out goedkoper</text>`;
   s += `<circle class="ref" cx="${x(KABINET_E)}" cy="${y(f(KABINET_E))}" r="6"/>`;
-  s += `<text class="lbl" x="${x(KABINET_E) + 10}" y="${y(f(KABINET_E)) - 10}">kabinetsgemiddelde</text>`;
+  s += `<text class="lbl" x="${x(KABINET_E) + 10}" y="${y(f(KABINET_E)) - 10}">afgeleid uit kabinetsraming 2031</text>`;
   if (a && a.ketenemissie >= x0 && a.ketenemissie <= x1) {
     const onder = a.premieMWh <= f(a.ketenemissie);
     s += `<circle class="punt" cx="${x(a.ketenemissie)}" cy="${y(a.premieMWh)}" r="7"/>`;
@@ -368,9 +383,9 @@ function tekenBreakEven() {
 
   $('#be-tekst').textContent =
     `Bij de buy-out van ${euro(r.buyout)} per t CO₂-eq (${r.jaar}) mag groen gas van 10 g/MJ hooguit ${euro(f(10), 2)}/MWh duurder zijn dan grijs gas. ` +
-    `Mestgas van −50 g/MJ levert per MWh bijna twee keer zoveel GGE’s op en mag ${euro(f(-50), 2)}/MWh duurder zijn.`;
+    `Groen gas uit mestvergisting (−50\u00a0g/MJ) levert per MWh bijna twee keer zoveel GGE’s op en mag ${euro(f(-50), 2)}/MWh duurder zijn.`;
   $('#be-inzicht').textContent =
-    `Het kabinet rekent in 2031 op 2,85 Mt CO₂-eq uit 0,84 mrd m³ groen gas: gemiddeld ${fmt(ggePerM3(KABINET_E), 1)} kg per m³, een ketenemissie van ongeveer ${fmt(KABINET_E, 0)}\u00a0g/MJ (eigen afleiding). ` +
+    `Uit de kabinetsraming voor 2031 (2,85 Mt CO₂-eq uit 0,84 mrd m³ groen gas) volgt gemiddeld ${fmt(ggePerM3(KABINET_E), 1)} kg CO₂-eq per m³, ofwel een ketenemissie van ongeveer ${fmt(KABINET_E, 0).replace('-', '−')}\u00a0g/MJ. Dat is onze eigen afleiding; het kabinet noemt geen ketenemissie. ` +
     'Gas van 10 g/MJ levert per m³ ruim een derde minder GGE’s op; u heeft er dus meer van nodig.';
 }
 
@@ -390,10 +405,11 @@ function renderJaren(r) {
 
 function renderStatisch() {
   $('#status-kort').textContent = REGELS.statusKort;
+  $('#status-mini').textContent = REGELS.statusMini;
   $('#status-lang').textContent = REGELS.status;
-  $('#grondslag').textContent = `Grondslag: wetsvoorstel 36 947 (Wet bijmengverplichting groen gas), het concept-Besluit en de concept-Regeling. Stand van de regelgeving: ${REGELS.peildatum}.`;
+  $('#grondslag').textContent = `Grondslag: Wet bijmengverplichting groen gas (36 947, aangenomen door de Eerste Kamer op 8 december 2026), het concept-Besluit en de concept-Regeling. Bedragen per MWh gelden per MWh onderwaarde. Stand: ${REGELS.peildatum}.`;
   $('#vb-lev').textContent = `${euro(breakEvenPremieMWh(2027, 10), 2)}/MWh`;
-  $('#vb-prod').textContent = `tot ${euro(breakEvenPremieMWh(2027, -50), 2)}/MWh`;
+  $('#vb-prod').textContent = `${euro(breakEvenPremieMWh(2027, -50), 2)}/MWh`;
 
   $('#tbl-regels').innerHTML =
     '<caption class="sr">Landelijke verplichting, indicatieve hoeveelheid groen gas en buy-out per jaar</caption>' +
@@ -403,18 +419,18 @@ function renderStatisch() {
 
   const cyclus = [
     ['1 januari 2027', 'Levering en inkoop van groen gas over 2027 beginnen.'],
-    ['30 april 2028', 'ETS2-emissieverslag ingediend; inboeken van groen gas sluit op 1 mei.'],
-    ['1 juni 2028', 'De NEa stelt marktaandeel en jaarverplichting vast.'],
-    ['1 juli 2028', 'Uiterste datum om de buy-out aan te vragen; betalen vóór 15 juli.'],
+    ['Uiterlijk 30 april 2028', 'ETS2-emissieverslag ingediend; inboeken van groen gas kan tot 1 mei.'],
+    ['Uiterlijk 1 juni 2028', 'De NEa stelt marktaandeel en jaarverplichting vast.'],
+    ['Uiterlijk 1 juli 2028', 'Buy-out aanvragen in het GGE-register; het bedrag moet uiterlijk 15 juli binnen zijn.'],
     ['1 augustus 2028', 'De NEa schrijft GGE’s af; tot 10% van de jaarverplichting mag worden gespaard.'],
-    ['1 november 2028', 'Uiterste datum om een negatief saldo aan te vullen.'],
+    ['1 november 2028', 'Uiterste datum om een negatief saldo aan te vullen (drie kalendermaanden na 1 augustus).'],
   ];
   $('#tijdlijn').innerHTML = cyclus.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
 
   $('#bronnenlijst').innerHTML = REGELS.bronnen.map((b) => `<li><a href="${esc(b.url)}" rel="noopener" target="_blank">${esc(b.titel)}<span class="sr"> (opent in nieuw venster)</span></a><small>${esc(b.gebruik)}</small></li>`).join('');
 
   const c = CONFIG.bedrijf;
-  if (c.naam) $('#voet-afzender').textContent = `Een initiatief van ${c.naam}. Onafhankelijk; niet gelieerd aan de NEa, RVO of het ministerie van KGG.`;
+  if (c.naam) $('#voet-afzender').textContent = `Een initiatief van ${c.naam}, bemiddelaar in groen gas en GGE’s. De rekentools zijn gratis.${CONFIG.vergoeding ? ' ' + CONFIG.vergoeding : ''} Niet gelieerd aan de NEa, RVO of het ministerie van KGG.`;
   if (c.email) {
     const li = $('#voet-contact');
     li.hidden = false;

@@ -295,6 +295,6 @@ export function producentMeerjaren(inv, prijsAlsDeelVanBuyout) {
   return JAREN.map((jaar) => {
     const buyout = buyoutPerTon(jaar);
     const r = producentWaarde({ ...inv, jaar, ggePrijsTon: buyout * prijsAlsDeelVanBuyout });
-    return { jaar, buyout, premie: r.premie, jaarwaarde: r.jaarwaarde, jaarwaardeMax: r.jaarwaardeMax };
+    return { jaar, buyout, premie: r.premie, netto: r.netto, jaarwaarde: r.jaarwaarde, jaarwaardeMax: r.jaarwaardeMax };
   });
 }
